@@ -555,7 +555,7 @@ $roll: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   // Tlačítko jazyka velké jako odkazy navigace.
-  .langSlot > div > button {
+  .langSlot [data-valecms-language-menu] > button {
     font-size: fluid(1rem, null, 11px);
   }
 

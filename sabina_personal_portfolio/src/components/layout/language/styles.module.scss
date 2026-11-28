@@ -1,3 +1,8 @@
+// Obal jen pro kurzor (useCursorButtons) — do rozložení nevstupuje.
+.slot {
+  display: contents;
+}
+
 // Jazyk v hlavičce (valecms LanguageMenu): tlačítko jako odkazy navigace,
 // výběr jako box výzvy vedle něj — tmavý, sněhový text, zelená nabídka
 // (jako lišta s výzvou na telefonu). Proměnné: valecms language.module.scss.

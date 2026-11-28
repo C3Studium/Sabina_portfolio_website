@@ -124,7 +124,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
           </motion.p>
           {/* Jazyk webu (CS · EN) — na telefonu je menu jediné místo nahoře. */}
           <motion.div className={styles.lang} variants={FADE}>
-            <SiteLanguageSwitcher />
+            <SiteLanguageSwitcher cursorKey="menu.lang" />
           </motion.div>
           <motion.button
             type="button"

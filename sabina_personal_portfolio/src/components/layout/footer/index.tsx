@@ -306,7 +306,7 @@ export default function Footer({ copy = null, socials = null }: FooterProps) {
             {textAt(items, LINES.copyright, "label", FALLBACK.copyright)}
           </p>
           {/* Jazyk webu (CS · EN), uprostřed spodního pruhu. */}
-          <SiteLanguageSwitcher className={styles.lang} />
+          <SiteLanguageSwitcher cursorKey="footer.lang" className={styles.lang} />
           <p className={styles.sign} {...edit(`items.${LINES.sign}.label`)}>
             {textAt(items, LINES.sign, "label", FALLBACK.sign)}
           </p>

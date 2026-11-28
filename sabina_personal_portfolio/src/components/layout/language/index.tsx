@@ -6,12 +6,49 @@
 // jinak by návštěvník dostal otázky v jazyce, který si ještě nevybral.
 // Na jazyk se ale čeká jen tehdy, když se na něj hlavička ptá (prohlížeč
 // mluví jiným jazykem webu než stránka). `useLanguageSettled` to řekne.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { LANGUAGE_EVENT, LanguageMenu, LanguageSwitcher, chosenLanguage, languageToOffer } from "@c3studium/valecms/language";
 import { useInStudio } from "@c3studium/valecms/edit";
 import { useGate } from "@/motion/LoadProvider";
 import { useLang, useLanguageSynced, useSiteLanguages, useT } from "@/lib/i18n";
+import { useRefRegistry } from "@/providers/RefContext";
 import styles from "./styles.module.scss";
+
+// Okraj teček kurzoru kolem tlačítka jazyka (jako odkazy patičky); řádky
+// výběru ho nemají — jsou přes celou šířku boxu.
+const PAD = 4;
+
+/**
+ * Kurzor webu (common/cursor) se nad tlačítky jazyka rozloží do čtyř teček
+ * jako nad odkazy. Tlačítka kreslí knihovna, takže se registruje obal
+ * a `rect()` vrací tlačítko, nad kterým myš právě je (i v rozbaleném výběru).
+ */
+function useCursorButtons(key: string) {
+  const registry = useRefRegistry();
+  const over = useRef<HTMLButtonElement | null>(null);
+  const ref = useCallback(
+    (root: HTMLElement | null) => {
+      if (!root) return registry.register(key, null);
+      registry.register(key, root, {
+        rect: () => {
+          const button = over.current;
+          if (!button || button.disabled || !root.contains(button)) return null;
+          const r = button.getBoundingClientRect();
+          const pad = button.closest('[role="group"]') ? 0 : PAD;
+          return { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad };
+        },
+      });
+    },
+    [registry, key],
+  );
+  const onPointerOver = (event: PointerEvent) => {
+    over.current = (event.target as Element).closest("button");
+  };
+  const onPointerLeave = () => {
+    over.current = null;
+  };
+  return { ref, onPointerOver, onPointerLeave };
+}
 
 /** Jazyk v hlavičce — „CS ▾"; při první návštěvě se výběr otevře sám (po úvodu). */
 export function SiteLanguageMenu({ className = "" }: { className?: string }) {
@@ -19,14 +56,17 @@ export function SiteLanguageMenu({ className = "" }: { className?: string }) {
   const codes = useSiteLanguages();
   const { go } = useGate();
   const t = useT();
+  const cursor = useCursorButtons("header.lang");
   return (
-    <LanguageMenu
-      current={lang}
-      languages={codes}
-      ready={go}
-      className={`${styles.menu} ${className}`}
-      label={t({ cs: "Jazyk webu", en: "Site language" })}
-    />
+    <div className={styles.slot} {...cursor}>
+      <LanguageMenu
+        current={lang}
+        languages={codes}
+        ready={go}
+        className={`${styles.menu} ${className}`}
+        label={t({ cs: "Jazyk webu", en: "Site language" })}
+      />
+    </div>
   );
 }
 
@@ -66,16 +106,19 @@ const subscribeLanguage = (onChange: () => void) => {
 export const useChosenLanguage = () => useSyncExternalStore(subscribeLanguage, chosenLanguage, () => null);
 
 /** CS · EN — patička a menu na telefonu. Barvu bere z okolí. */
-export function SiteLanguageSwitcher({ className = "" }: { className?: string }) {
+export function SiteLanguageSwitcher({ cursorKey, className = "" }: { cursorKey: string; className?: string }) {
   const lang = useLang();
   const codes = useSiteLanguages();
   const t = useT();
+  const cursor = useCursorButtons(cursorKey);
   return (
-    <LanguageSwitcher
-      current={lang}
-      languages={codes}
-      className={`${styles.switcher} ${className}`}
-      label={t({ cs: "Jazyk webu", en: "Site language" })}
-    />
+    <div className={styles.slot} {...cursor}>
+      <LanguageSwitcher
+        current={lang}
+        languages={codes}
+        className={`${styles.switcher} ${className}`}
+        label={t({ cs: "Jazyk webu", en: "Site language" })}
+      />
+    </div>
   );
 }
