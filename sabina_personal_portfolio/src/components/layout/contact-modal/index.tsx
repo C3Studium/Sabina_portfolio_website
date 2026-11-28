@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useTransform, type MotionValue } from "framer-motion";
 import { editableIn, surfaceRoot, useLiveBody, useStudioSurface } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useLang, useT } from "@/lib/i18n";
 import type { CopyItem, GlobalBlock } from "@/lib/site/globals";
 import { liveGlobalBlock } from "@/lib/site/global-block";
 import type { BriefCopy } from "@/lib/site/brief";
@@ -61,10 +62,10 @@ const HINT = {
   shown: { opacity: 1, transition: { duration: 0.5, ease: "easeOut", delay: 0.9 } },
   exit: { opacity: 0, transition: { duration: 0.15 } },
 } as const;
-const SCROLL_HINT = "Scrollujte dolů";
+const SCROLL_HINT = { cs: "Scrollujte dolů", en: "Scroll down" };
 
 // Nadpis úvodu, když blok žádný nemá — tentýž zápis, jaký zakládá seed.
-const FALLBACK_HEADLINE = "Pustíme se\ndo něčeho,\nco *funguje*?";
+const FALLBACK_HEADLINE = { cs: "Pustíme se\ndo něčeho,\nco *funguje*?", en: "Shall we make\nsomething that\n*works*?" };
 import styles from "./styles.module.scss";
 
 // Jméno povrchu z `defineSurface` v src/lib/cms/layout.ts. Literál schválně:
@@ -132,6 +133,38 @@ const FALLBACK = {
     "Něco jiného",
   ],
 };
+
+/**
+ * Totéž anglicky — anglická verze webu (lib/i18n). Ukáže se jen tam, kde blok
+ * „Kontakt" v CMS dané pole nemá (nadpis, souhlas, poznámka kanálu…);
+ * vyplněné pole přijde přeložené ze Studia.
+ */
+const FALLBACK_EN: typeof FALLBACK = {
+  ...FALLBACK,
+  close: "Close",
+  eyebrow: "Let's do this together",
+  lead: "Have a project in mind? Let's talk about it. Fill in the form and I'll get back to you as soon as I can.",
+  channels: [
+    { icon: "phone", label: "Call me", value: "+420 123 456 789", note: "" },
+    { icon: "mail", label: "Email me", value: "sabina@sgrafika.cz", note: "" },
+    { icon: "clock", label: "Availability", value: "Mon – Fri   9:00 – 18:00", note: "I usually reply within a few hours" },
+    { icon: "calendar", label: "Book a meeting", value: "Pick a time online", note: "Choose a time that suits you" },
+  ],
+  formEyebrow: "Send a message",
+  formTitle: "I'd like to work together.",
+  formLead: "A few clicks — pick what fits and send it at the end. I'll get back to you with a plan.",
+  placeholders: {
+    name: "Your name *",
+    phone: "Phone *",
+    type: "Project type (optional)",
+    message: "Tell me a few words about your project",
+  },
+  submit: "Send — I'll reply right away",
+  privacy: "Your details are safe and I'll never pass them on to anyone.",
+  consent: "I agree to the processing of my personal data",
+  projectTypes: ["Banner campaign", "Social media content", "Online store visuals", "Complete visual identity", "Something else"],
+};
+
 
 /**
  * Která položka `global.contact` je co. Blok je seznam a řádky se adresují
@@ -263,6 +296,9 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
   const copy = live ? liveGlobalBlock(live, stored?.docId) : stored;
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const t = useT();
+  // Záloha v jazyce stránky — CMS dané pole nemá (viz FALLBACK_EN).
+  const fallback = useLang() === "en" ? FALLBACK_EN : FALLBACK;
 
   // Povrch: Studio modál otevře, i když ho žádné tlačítko nestisklo. Na
   // veřejném webu je hook vždy `false`, takže se chování nemění.
@@ -273,15 +309,15 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
   // undefined a `edit(...)` vrací prázdno, takže na web se nerozprostře nic.
   const edit = editableIn(copy?.docId ?? null);
   const items = copy?.items;
-  const headline = (copy?.headline?.trim() || FALLBACK_HEADLINE)
+  const headline = (copy?.headline?.trim() || t(FALLBACK_HEADLINE))
     .split("\n")
     .map((line) => decodeMarked(line))
     .filter((line) => line.length);
 
   // Starší záznam v databázi nemá řádek souhlasu: na jeho místě (16) už
   // začínají typy projektu. Pak souhlas z kódu a typy od 16.
-  const consentInCms = /souhlas/i.test(items?.[LINES.consent]?.label ?? "");
-  const consentText = consentInCms ? textAt(items, LINES.consent, "label", FALLBACK.consent) : FALLBACK.consent;
+  const consentInCms = /souhlas|consent|agree/i.test(items?.[LINES.consent]?.label ?? "");
+  const consentText = consentInCms ? textAt(items, LINES.consent, "label", fallback.consent) : fallback.consent;
 
   // Typy projektu jsou ocas seznamu — cokoli od `projectTypesFrom` dál.
   // Prázdný ocas znamená „v CMS nic", ne „žádné typy", proto záloha.
@@ -289,7 +325,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
     .slice(consentInCms || !items?.[LINES.consent] ? LINES.projectTypesFrom : LINES.consent)
     .map((item) => item.label.trim())
     .filter(Boolean);
-  const types = projectTypes.length ? projectTypes : FALLBACK.projectTypes;
+  const types = projectTypes.length ? projectTypes : fallback.projectTypes;
 
   // Stavba formuláře (build.ts): text z kouře, pole, souhlas a tlačítko
   // rámečkem a konturou. Ve Studiu stojí formulář hotový.
@@ -297,14 +333,14 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
   const build = useFormBuild({ active: isOpen, disabled: studioOpen || editing, panelRef });
   // Horní linka pásu kontaktů (CSS `--draw`), viz SlideIn.
   const channelDraw = useTransform(build.channels, channelLine);
-  const formTitle = textAt(items, LINES.formTitle, "label", FALLBACK.formTitle);
-  const formLead = textAt(items, LINES.formLead, "label", FALLBACK.formLead);
-  const submitLabel = textAt(items, LINES.submit, "label", FALLBACK.submit);
+  const formTitle = textAt(items, LINES.formTitle, "label", fallback.formTitle);
+  const formLead = textAt(items, LINES.formLead, "label", fallback.formLead);
+  const submitLabel = textAt(items, LINES.submit, "label", fallback.submit);
   const placeholder = {
-    name: textAt(items, LINES.placeholderName, "label", FALLBACK.placeholders.name),
-    phone: textAt(items, LINES.placeholderPhone, "label", FALLBACK.placeholders.phone),
-    type: textAt(items, LINES.placeholderType, "label", FALLBACK.placeholders.type),
-    message: textAt(items, LINES.placeholderMessage, "label", FALLBACK.placeholders.message),
+    name: textAt(items, LINES.placeholderName, "label", fallback.placeholders.name),
+    phone: textAt(items, LINES.placeholderPhone, "label", fallback.placeholders.phone),
+    type: textAt(items, LINES.placeholderType, "label", fallback.placeholders.type),
+    message: textAt(items, LINES.placeholderMessage, "label", fallback.placeholders.message),
   };
 
   // Escape zavírá a po dobu otevření se zastaví scroll. Lenis si scroll
@@ -406,7 +442,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                   {/* Slova ve vlastním <span>: tečka a šipka jsou značky, ne
                       text, a uložení celého odstavce by je smazalo. */}
                   <span {...edit(`items.${LINES.eyebrow}.label`)}>
-                    {textAt(items, LINES.eyebrow, "label", FALLBACK.eyebrow)}
+                    {textAt(items, LINES.eyebrow, "label", fallback.eyebrow)}
                   </span>
                 </motion.p>
 
@@ -419,14 +455,14 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                 </motion.h2>
 
                 <motion.p className={styles.lead} variants={ITEM_LEFT} {...edit("body")}>
-                  {copy?.body?.trim() || FALLBACK.lead}
+                  {copy?.body?.trim() || fallback.lead}
                 </motion.p>
 
                 {/* Telefon na výšku: formulář je pod úvodem a nikdo neví, že
                     se má posunout dolů. Po prvním posunu panelu zmizí (CSS). */}
                 <motion.span className={styles.scrollHint} variants={HINT} aria-hidden="true">
                   <span className={styles.scrollHintInner}>
-                    {SCROLL_HINT}
+                    {t(SCROLL_HINT)}
                     <span className={styles.scrollHintArrow}>
                       <DownArrowIcon />
                     </span>
@@ -439,7 +475,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                 <BauhausBg className={styles.formBg} />
                 <motion.p className={styles.formEyebrow} variants={ITEM}>
                   <span {...edit(`items.${LINES.formEyebrow}.label`)}>
-                    {textAt(items, LINES.formEyebrow, "label", FALLBACK.formEyebrow)}
+                    {textAt(items, LINES.formEyebrow, "label", fallback.formEyebrow)}
                   </span>
                   <span className={styles.formEyebrowRule} aria-hidden="true" />
                 </motion.p>
@@ -477,7 +513,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                     editing={editing}
                     namePlaceholder={placeholder.name}
                     phonePlaceholder={placeholder.phone}
-                    emailPlaceholder="Váš e-mail"
+                    emailPlaceholder={t({ cs: "Váš e-mail", en: "Your email" })}
                     notePlaceholder={placeholder.message}
                     consentLabel={
                       <span {...(consentInCms ? edit(`items.${LINES.consent}.label`) : {})}>{consentText}</span>
@@ -493,7 +529,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                     <LockIcon />
                   </span>
                   <span {...edit(`items.${LINES.privacy}.label`)}>
-                    {textAt(items, LINES.privacy, "label", FALLBACK.privacy)}
+                    {textAt(items, LINES.privacy, "label", fallback.privacy)}
                   </span>
                 </p>
               </div>
@@ -502,7 +538,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                   Přijedou jeden po druhém, až se formulář postaví
                   (build.channels). */}
               <motion.ul className={styles.channels} style={{ "--draw": channelDraw } as never}>
-                {FALLBACK.channels.map((channel, i) => {
+                {fallback.channels.map((channel, i) => {
                   const at = LINES.channelsFrom + i;
                   return (
                     <SlideIn
@@ -510,7 +546,7 @@ export default function ContactModal({ open, onClose, copy: stored = null, brief
                       className={styles.channel}
                       progress={build.channels}
                       index={i}
-                      count={FALLBACK.channels.length}
+                      count={fallback.channels.length}
                     >
                       <ChannelRow
                         icon={channel.icon}
@@ -581,10 +617,11 @@ type ChannelRowProps = {
 // zatím nikam nevedou (span). Šipka je uhlová; na myši při najetí zezelená
 // v černém kroužku a vedle naskočí „Klikněte pro zkopírování". Na dotyku je
 // místo šipky ikona kopírování (CSS podle `hover`).
-const COPY_HINT = "Klikněte pro zkopírování";
-const COPIED = "Zkopírováno";
+const COPY_HINT = { cs: "Klikněte pro zkopírování", en: "Click to copy" };
+const COPIED = { cs: "Zkopírováno", en: "Copied" };
 
 function ChannelRow({ icon, label, value, note, annotate }: ChannelRowProps) {
+  const t = useT();
   const copyable = icon === "phone" || icon === "mail";
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -606,7 +643,7 @@ function ChannelRow({ icon, label, value, note, annotate }: ChannelRowProps) {
           <span className={styles.channelLabel} {...annotate("label")}>{label}</span>
           {copyable ? (
             <span className={`${styles.channelLabel} ${styles.channelHint}`} aria-hidden="true">
-              {copied ? COPIED : COPY_HINT}
+              {t(copied ? COPIED : COPY_HINT)}
             </span>
           ) : null}
         </span>
@@ -646,7 +683,7 @@ function ChannelRow({ icon, label, value, note, annotate }: ChannelRowProps) {
         data-copy=""
         data-copied={copied || undefined}
         onClick={copy}
-        aria-label={`${label}: ${value} — ${copied ? COPIED : COPY_HINT}`}
+        aria-label={`${label}: ${value} — ${t(copied ? COPIED : COPY_HINT)}`}
       >
         {content}
       </button>

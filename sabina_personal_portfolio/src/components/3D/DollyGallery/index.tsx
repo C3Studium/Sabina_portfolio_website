@@ -42,6 +42,7 @@ import {
   type ReactNode,
 } from "react";
 import type { MotionValue } from "framer-motion";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 export interface DollyGalleryImage {
@@ -199,9 +200,11 @@ export function DollyGallery({
   onFrame,
   className,
   tileClassName,
-  label = "Galerie",
+  label: labelProp,
   children,
 }: DollyGalleryProps) {
+  const t = useT();
+  const label = labelProp ?? t({ cs: "Galerie", en: "Gallery" });
   const rootRef = useRef<HTMLDivElement>(null);
   const slots = useRef<HTMLDivElement[]>([]);
   const target = useRef(0);
@@ -590,7 +593,7 @@ export function DollyGallery({
               // eslint-disable-next-line @next/next/no-img-element -- dlaždice z cizích zdrojů, velikost řídí engine
               <img
                 src={image.src}
-                alt={image.alt ?? `Obrázek ${index + 1}`}
+                alt={image.alt ?? `${t({ cs: "Obrázek", en: "Image" })} ${index + 1}`}
                 draggable={false}
                 loading="lazy"
                 style={{ filter: grayscale > 0 ? `grayscale(${clamp(grayscale, 0, 1)})` : undefined }}

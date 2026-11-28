@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { editableDoc, editableIn } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import type { CopyItem, GlobalBlock, SocialLink } from "@/lib/site/globals";
 import { useRegisterRef } from "@/providers/RefContext";
 import MeasureText from "@/components/common/measure-text";
+import { SiteLanguageSwitcher } from "../language";
 import styles from "./styles.module.scss";
 
 // Hover jako v hlavičce: tečka kurzoru se nad logem, odkazem i sítí rozpadne
@@ -163,6 +165,7 @@ export default function Footer({ copy = null, socials = null }: FooterProps) {
   const items = copy?.items;
   // Ve Studiu bez MeasureText — překryv čte a přepisuje text přímo v DOMu.
   const editing = inStudio();
+  const t = useT();
   const brandRef = useRegisterRef("footer.brand", { pad: PAD.brand });
   const links: SocialLink[] = socials?.length
     ? socials
@@ -235,7 +238,7 @@ export default function Footer({ copy = null, socials = null }: FooterProps) {
           </div>
 
           {/* ---------- Právní odkazy ---------- */}
-          <nav className={styles.legal} aria-label="Právní informace">
+          <nav className={styles.legal} aria-label={t({ cs: "Právní informace", en: "Legal information" })}>
             <h2 className={styles.colLabel} {...edit(`items.${LINES.legalTitle}.label`)}>
               {textAt(items, LINES.legalTitle, "label", FALLBACK.legalTitle)}
             </h2>
@@ -302,6 +305,8 @@ export default function Footer({ copy = null, socials = null }: FooterProps) {
           <p className={styles.copy} {...edit(`items.${LINES.copyright}.label`)}>
             {textAt(items, LINES.copyright, "label", FALLBACK.copyright)}
           </p>
+          {/* Jazyk webu (CS · EN), uprostřed spodního pruhu. */}
+          <SiteLanguageSwitcher className={styles.lang} />
           <p className={styles.sign} {...edit(`items.${LINES.sign}.label`)}>
             {textAt(items, LINES.sign, "label", FALLBACK.sign)}
           </p>

@@ -14,6 +14,7 @@
 //     se velké bannery nestahují v plné velikosti
 
 import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 export type SpiralItem =
@@ -89,14 +90,16 @@ export default function InfiniteSpiral({
   const lastPointerYRef = useRef(0);
   const dragMovedRef = useRef(false);
 
+  const t = useT();
+  const altWord = t({ cs: "Obrázek spirály", en: "Spiral image" });
   const normalizedItems = useMemo<Item[]>(
     () =>
       items.map((item, index) =>
         typeof item === "string"
-          ? { src: item, alt: `Obrázek spirály ${index + 1}` }
-          : { alt: `Obrázek spirály ${index + 1}`, ...item },
+          ? { src: item, alt: `${altWord} ${index + 1}` }
+          : { alt: `${altWord} ${index + 1}`, ...item },
       ),
-    [items],
+    [items, altWord],
   );
 
   useEffect(() => {
@@ -273,7 +276,7 @@ export default function InfiniteSpiral({
         dragMovedRef.current = false;
       }}
     >
-      <div className={styles.stage} role="list" aria-label="Galerie ve spirále">
+      <div className={styles.stage} role="list" aria-label={t({ cs: "Galerie ve spirále", en: "Spiral gallery" })}>
         {normalizedItems.map((item, index) => {
           const ref = (node: HTMLElement | null) => {
             cardRefs.current[index] = node;

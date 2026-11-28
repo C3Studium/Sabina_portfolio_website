@@ -25,6 +25,7 @@ import { mediaUrl } from "@/lib/media";
 import { groupLayers, type GroupKind, type LayerGroup } from "./banner-groups";
 
 export type { GroupKind, LayerGroup } from "./banner-groups";
+export { layerName } from "./banner-groups";
 export type GroupedLayer = LayerGroup & { url: string };
 export type GroupedSplit = { width: number; height: number; layers: GroupedLayer[] };
 

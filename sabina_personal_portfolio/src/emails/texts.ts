@@ -47,6 +47,30 @@ export const CONFIRMATION = {
   ] satisfies MailField[],
 };
 
+/**
+ * Potvrzení klientovi z anglické verze webu. Ve Studiu (E-maily) se přepisuje
+ * jen české znění — přepisy jsou česky, takže anglické potvrzení jede
+ * z tohohle výchozího textu.
+ */
+export const CONFIRMATION_EN = {
+  subject: "Your inquiry is in — I'll reply within 24 hours",
+  texts: {
+    headline: "Thanks, {jméno}.",
+    headlineRest: "Your inquiry is with me.",
+    lead: "I'll go through what you picked and {jak} usually within 24 hours — with a suggestion of how I'd approach it and what I'll need from you.",
+    note: "No need to prepare anything. If something important comes to mind in the meantime, just reply to this email.",
+    summary: "What you sent me",
+    button: "See my work in the meantime",
+    footer: "This is an automatic confirmation that your inquiry arrived. Sabina's reply will come separately.",
+  } satisfies MailTexts,
+};
+
+/** {jak} v potvrzení klientovi podle druhu kanálu (types.ts channelKind). */
+export const HOW_CONFIRMATION = {
+  cs: { call: "zavolám vám", email: "napíšu vám e-mail", whatsapp: "napíšu vám na WhatsApp" },
+  en: { call: "call you", email: "email you", whatsapp: "message you on WhatsApp" },
+} as const;
+
 /** Nová poptávka Sabině — chodí na CONTACT_TO. */
 export const INQUIRY = {
   key: "poptavka-sabine",

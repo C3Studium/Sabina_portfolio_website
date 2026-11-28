@@ -5,6 +5,23 @@ import type { LayerInfo } from "@/motion/intro/layered";
 
 export type GroupKind = "background" | "shape" | "object" | "text" | "button";
 
+// Jména vrstev se skládají česky (níž a v banner-layers.ts); anglická verze
+// webu (lib/i18n) je ukazuje přes `layerName`.
+const LAYER_EN: Record<string, string> = {
+  Tlačítko: "Button",
+  Nadpis: "Headline",
+  Podnadpis: "Subheading",
+  Logo: "Logo",
+  Detaily: "Details",
+  Tvary: "Shapes",
+  Pozadí: "Background",
+  "Hlavní plocha": "Main area",
+};
+
+/** Jméno vrstvy v jazyce stránky („Barva 2" → „Color 2"). */
+export const layerName = (name: string, lang: string) =>
+  lang === "en" ? (LAYER_EN[name] ?? name.replace(/^Barva (\d+)$/, "Color $1")) : name;
+
 export type LayerGroup = {
   name: string;
   kind: GroupKind;

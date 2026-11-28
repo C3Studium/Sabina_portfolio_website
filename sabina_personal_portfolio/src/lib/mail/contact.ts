@@ -19,7 +19,7 @@ import { Resend } from "resend";
 import { mailTexts } from "@c3studium/valecms/server/mails.js";
 import ContactConfirmation from "@/emails/contact-confirmation";
 import ContactInquiry from "@/emails/contact-inquiry";
-import { CONFIRMATION, INQUIRY, fill } from "@/emails/texts";
+import { CONFIRMATION, CONFIRMATION_EN, INQUIRY, fill } from "@/emails/texts";
 import { emailOf, type ContactPayload } from "@/emails/types";
 import { mails } from "./catalog";
 
@@ -58,12 +58,15 @@ export async function sendContactMails(payload: ContactPayload): Promise<SendRes
 
   let customerId: string | undefined;
   if (customer) {
-    const confirmation = createElement(ContactConfirmation, { ...payload, texts: customerCopy.texts });
+    // Z anglické verze webu anglicky — přepisy ze Studia jsou česky, takže
+    // šablona jede z CONFIRMATION_EN (emails/texts).
+    const en = payload.lang === "en";
+    const confirmation = createElement(ContactConfirmation, { ...payload, texts: en ? undefined : customerCopy.texts });
     const res = await resend.emails.send({
       from,
       to: customer,
       replyTo: to,
-      subject: fill(customerCopy.subject, { jméno: payload.name.trim().split(/\s+/)[0] }),
+      subject: fill(en ? CONFIRMATION_EN.subject : customerCopy.subject, { jméno: payload.name.trim().split(/\s+/)[0] }),
       html: await render(confirmation),
       text: await render(confirmation, { plainText: true }),
     });

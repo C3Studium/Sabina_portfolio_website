@@ -20,6 +20,7 @@ import { CookiesSections } from "../terms";
 import { CURTAIN, ENTERS, RISE, group } from "../entrance";
 import type { LegalBlock } from "../privacy";
 import { useStacked, viewportHeight } from "@/lib/fluid";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const DRAW_X: Variants = {
@@ -48,6 +49,7 @@ export type CookiesCopy = {
 export default function CookiesContent({ content }: { content?: CookiesCopy | null }) {
   const { go } = useGate();
   const { reset } = useCookies();
+  const t = useT();
   const [activeSection, setActiveSection] = useState(CookiesSections[0].id);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -106,7 +108,7 @@ export default function CookiesContent({ content }: { content?: CookiesCopy | nu
       <section className={styles.CookiesContent}>
         <motion.header className={styles.CookiesContent__head} variants={group(0.13)} initial="hidden" animate={go ? "shown" : undefined}>
           <motion.p className={styles.CookiesContent__eyebrow} variants={RISE}>
-            <em>§</em> Zásady cookies
+            <em>§</em> {t({ cs: "Zásady cookies", en: "Cookie policy" })}
           </motion.p>
           <motion.h1 className={styles.CookiesContent__title} variants={RISE} {...editableLines(hero?.docId, "items.*.label")}>
             {hero?.heading?.[0] || SHIPPED.title[0]}
@@ -119,7 +121,7 @@ export default function CookiesContent({ content }: { content?: CookiesCopy | nu
         </motion.header>
 
         <div className={styles.CookiesContent__body} ref={bodyRef}>
-          <motion.nav className={styles.CookiesContent__index} aria-label="Obsah" variants={group()} initial="hidden" whileInView="shown" viewport={ENTERS}>
+          <motion.nav className={styles.CookiesContent__index} aria-label={index?.label || t({ cs: "Obsah", en: "Contents" })} variants={group()} initial="hidden" whileInView="shown" viewport={ENTERS}>
             <div className={styles.CookiesContent__index__inner}>
               <motion.p className={styles.CookiesContent__index__label} variants={RISE} {...editable(index?.docId, "title", "text")}>
                 {index?.label || SHIPPED.index}
@@ -185,7 +187,7 @@ export default function CookiesContent({ content }: { content?: CookiesCopy | nu
         <motion.div className={styles.CookiesContent__manage} variants={group()} initial="hidden" whileInView="shown" viewport={ENTERS}>
           <motion.span className={styles.CookiesContent__manage__rule} variants={DRAW_X} aria-hidden="true" />
           <motion.p className={styles.CookiesContent__eyebrow} variants={RISE}>
-            <em>§</em> Správa předvoleb
+            <em>§</em> {t({ cs: "Správa předvoleb", en: "Manage preferences" })}
           </motion.p>
           <motion.h2 className={styles.CookiesContent__manage__title} variants={RISE} {...editable(manage?.docId, "title", "text")}>
             {manage?.heading || SHIPPED.manage}

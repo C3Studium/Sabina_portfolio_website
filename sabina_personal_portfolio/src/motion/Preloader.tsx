@@ -20,6 +20,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import { pagePath } from "@/lib/i18n";
 import { isScenePage } from "@/lib/scene-pages";
 import { Preloader as PreloaderEngine } from "@c3studium/valecms/motion";
 import type { PreloaderSceneProps } from "@c3studium/valecms/motion";
@@ -72,7 +73,7 @@ function Blank() {
 export default function Preloader() {
   const router = useRouter();
   // Stránka prvního načtení — engine běží jednou, další navigace řeší závoj.
-  const [first] = useState(() => router.pathname);
+  const [first] = useState(() => pagePath(router.pathname));
   if (isScenePage(first)) {
     return (
       <PreloaderEngine

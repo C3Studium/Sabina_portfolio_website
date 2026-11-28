@@ -15,6 +15,7 @@ import type { StudyChapter, StudyContent, StudyImage, StudyOutput, StudyWork } f
 import { useInspect } from "./inspector";
 import { openContact } from "@/components/layout/contact-modal/open";
 import SwipeHint from "@/components/common/swipe-hint";
+import { useT } from "@/lib/i18n";
 import styles from "./column.module.scss";
 
 type ChapterKey = keyof StudyContent["chapters"];
@@ -113,19 +114,23 @@ function Heading({
 }
 
 function Outputs({ outputs, no }: { outputs: StudyOutput[]; no: string }) {
+  const t = useT();
   if (!outputs.length) return null;
   return (
-    <section className={styles.section} aria-label="Výstupy" data-scroll-label="Výstupy">
+    <section className={styles.section} aria-label={t({ cs: "Výstupy", en: "Deliverables" })} data-scroll-label={t({ cs: "Výstupy", en: "Deliverables" })}>
       <Heading
         no={no}
-        label="Výstupy"
+        label={t({ cs: "Výstupy", en: "Deliverables" })}
         parts={[
-          ["Všechny", true],
-          ["formáty", false],
+          [t({ cs: "Všechny", en: "All" }), true],
+          [t({ cs: "formáty", en: "formats" }), false],
         ]}
       />
       <p className={styles.text}>
-        {outputs.length} vizuálů — klepnutím otevřete detail s vrstvami a rozměry.
+        {t({
+          cs: `${outputs.length} vizuálů — klepnutím otevřete detail s vrstvami a rozměry.`,
+          en: `${outputs.length} visuals — tap one to open its layers and dimensions.`,
+        })}
       </p>
       <div className={styles.grid}>
         {outputs.map((output, i) => (
@@ -147,13 +152,14 @@ const FIELD: Record<ChapterKey, string> = { cover: "studyCover", play: "studySta
 
 export default function StudyColumn({ c, docId = null }: { c: StudyContent; docId?: string | null }) {
   const cover = c.chapters.cover;
+  const t = useT();
   const edit = (field: string) => caseEditable(docId, field);
   return (
     <>
-      <section className={styles.section} aria-label="Úvod" data-scroll-label="Úvod">
+      <section className={styles.section} aria-label={t({ cs: "Úvod", en: "Intro" })} data-scroll-label={t({ cs: "Úvod", en: "Intro" })}>
         <Heading
           no={c.index}
-          label="Případová studie"
+          label={t({ cs: "Případová studie", en: "Case study" })}
           level={1}
           parts={[[c.title, true]]}
           titleEdit={edit("title")}
@@ -175,7 +181,7 @@ export default function StudyColumn({ c, docId = null }: { c: StudyContent; docI
             </div>
           ))}
         </dl>
-        <Strip works={cover.works} docId={docId} field={FIELD.cover} hint="Táhněte · klepnutím detail" />
+        <Strip works={cover.works} docId={docId} field={FIELD.cover} hint={t({ cs: "Táhněte · klepnutím detail", en: "Swipe · tap for detail" })} />
         {cover.asides.map((aside, i) => (
           <Note key={i} parts={aside} tilt={i % 2 ? 1.2 : -1.4} edit={edit(`studyCover.asides.${i}`)} />
         ))}
@@ -212,7 +218,7 @@ export default function StudyColumn({ c, docId = null }: { c: StudyContent; docI
         <Outputs outputs={c.outputs} no={pad2(CHAPTERS.filter((key) => !c.hidden?.includes(key)).length + 2)} />
       )}
 
-      <section className={`${styles.section} ${styles.cta}`} aria-label="Spolupráce" data-scroll-label="Spolupráce" data-contact-zone="">
+      <section className={`${styles.section} ${styles.cta}`} aria-label={t({ cs: "Spolupráce", en: "Collaboration" })} data-scroll-label={t({ cs: "Spolupráce", en: "Collaboration" })} data-contact-zone="">
         <p className={styles.ctaLead}>
           <Parts parts={c.cta.lead} />
         </p>

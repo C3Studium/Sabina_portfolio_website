@@ -8,6 +8,7 @@ import { useSyncExternalStore, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { motion, type MotionValue } from "framer-motion";
 import TypeText from "@/components/common/type-text";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const subscribeNothing = () => () => {};
@@ -51,6 +52,7 @@ export function TextPanel({
   /** Číslo je dopsané (myš pak přestane čekat). */
   onTyped?: () => void;
 }) {
+  const t = useT();
   return (
     <Portal>
       <motion.div className={styles.textPanel} style={{ opacity, scale, x, y }} aria-hidden="true" data-text-panel="">
@@ -71,10 +73,10 @@ export function TextPanel({
         </div>
         <div className={styles.textPanelRow}>
           <span className={styles.textPanelField}>
-            <span className={styles.textPanelLabel}>Řádkování</span> 110 %
+            <span className={styles.textPanelLabel}>{t({ cs: "Řádkování", en: "Line height" })}</span> {t({ cs: "110 %", en: "110%" })}
           </span>
           <span className={styles.textPanelField}>
-            <span className={styles.textPanelLabel}>Prostrkání</span> 0 %
+            <span className={styles.textPanelLabel}>{t({ cs: "Prostrkání", en: "Letter spacing" })}</span> {t({ cs: "0 %", en: "0%" })}
           </span>
         </div>
       </motion.div>

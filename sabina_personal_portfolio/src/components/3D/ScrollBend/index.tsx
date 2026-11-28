@@ -21,6 +21,7 @@ import {
   type CSSProperties,
 } from "react";
 import { mediaUrl } from "@/lib/media";
+import { useT } from "@/lib/i18n";
 import {
   clamp,
   createStrip,
@@ -116,10 +117,12 @@ const ScrollBend = forwardRef<ScrollBendHandle, ScrollBendProps>(function Scroll
     onIndexChange,
     className,
     style,
-    ariaLabel = "Galerie",
+    ariaLabel: ariaLabelProp,
   },
   ref,
 ) {
+  const t = useT();
+  const ariaLabel = ariaLabelProp ?? t({ cs: "Galerie", en: "Gallery" });
   const rootRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<Controller | null>(null);
   const indexRef = useRef(onIndexChange);
@@ -224,7 +227,7 @@ const ScrollBend = forwardRef<ScrollBendHandle, ScrollBendProps>(function Scroll
       ) : null}
       <ul className={styles.hidden}>
         {list.map((item, index) => (
-          <li key={`${index}-${item.src}`}>{item.alt ?? `Položka ${index + 1} z ${list.length}`}</li>
+          <li key={`${index}-${item.src}`}>{item.alt ?? t({ cs: `Položka ${index + 1} z ${list.length}`, en: `Item ${index + 1} of ${list.length}` })}</li>
         ))}
       </ul>
     </div>

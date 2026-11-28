@@ -16,18 +16,23 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useInStudio } from "@c3studium/valecms/edit";
 
 import { useGate } from "@/motion/LoadProvider";
+import { useLanguageSettled } from "@/components/layout/language";
+import { useT } from "@/lib/i18n";
 import { readMotionChoice, setMotionChoice, systemReducedMotion, type MotionChoice as Level } from "@/lib/motion-preference";
 import styles from "./MotionChoice.module.scss";
 
-const COOKIE_BANNER = '[role="dialog"][aria-label="Souhlas se soubory cookie"]';
+const COOKIE_BANNER = "[data-cookie-banner]";
 const LANDSCAPE = "(orientation: landscape)";
 
 export default function MotionChoice() {
   const { go } = useGate();
   const inStudio = useInStudio();
+  // Až po otázce na jazyk (components/layout/language), jako lišta cookies.
+  const settled = useLanguageSettled();
   const [open, setOpen] = useState(false);
   const [system, setSystem] = useState(false);
   const [lift, setLift] = useState(0);
+  const t = useT();
 
   // Jen na klientovi, jen bez uložené volby a jen na šířku.
   useEffect(() => {
@@ -77,7 +82,7 @@ export default function MotionChoice() {
   return (
     <AnimatePresence>
       {/* Ve Studiu (náhled i snímky karet) volba animací nepatří. */}
-      {open && go && !inStudio && (
+      {open && go && !inStudio && settled && (
         <motion.div
           className={styles.wrap}
           style={{ "--lift": `${lift}px` } as React.CSSProperties}
@@ -86,22 +91,38 @@ export default function MotionChoice() {
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
           role="dialog"
-          aria-label="Množství pohybu na webu"
+          aria-label={t({ cs: "Množství pohybu na webu", en: "Amount of motion on the site" })}
         >
           <div className={styles.card}>
             <p className={styles.text}>
-              Web je plný pohybu — 3D scény, přechody a animace. Kolik ho chcete?
-              {system ? <span className={styles.note}> Váš systém má zapnuté omezení pohybu; web ho zatím nepoužívá.</span> : null}
+              {t({
+                cs: "Web je plný pohybu — 3D scény, přechody a animace. Kolik ho chcete?",
+                en: "This site is full of motion — 3D scenes, transitions and animations. How much do you want?",
+              })}
+              {system ? (
+                <span className={styles.note}>
+                  {" "}
+                  {t({
+                    cs: "Váš systém má zapnuté omezení pohybu; web ho zatím nepoužívá.",
+                    en: "Your system has reduced motion turned on; the site doesn't apply it yet.",
+                  })}
+                </span>
+              ) : null}
             </p>
             <div className={styles.row}>
               <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => choose("full")}>
-                Plný pohyb
+                {t({ cs: "Plný pohyb", en: "Full motion" })}
               </button>
-              <button type="button" className={styles.button} onClick={() => choose("some")} title="Nic se nehýbe samo od sebe — jen když na to sáhnete">
-                Méně pohybu
+              <button
+                type="button"
+                className={styles.button}
+                onClick={() => choose("some")}
+                title={t({ cs: "Nic se nehýbe samo od sebe — jen když na to sáhnete", en: "Nothing moves on its own — only when you interact" })}
+              >
+                {t({ cs: "Méně pohybu", en: "Less motion" })}
               </button>
-              <button type="button" className={styles.button} onClick={() => choose("reduced")} title="Jen nutný pohyb">
-                Bez pohybu
+              <button type="button" className={styles.button} onClick={() => choose("reduced")} title={t({ cs: "Jen nutný pohyb", en: "Only essential motion" })}>
+                {t({ cs: "Bez pohybu", en: "No motion" })}
               </button>
             </div>
           </div>

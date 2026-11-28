@@ -10,7 +10,7 @@
 // další vrstva. Rodí se při posunu, nakreslí se, chvíli vydrží a zhasnou.
 
 import * as THREE from "three";
-import { SHAPES, WORDS } from "@/motion/intro/banners";
+import { SHAPES, wordsIn } from "@/motion/intro/banners";
 import { ACCENT, SNOW_RGB } from "@/lib/palette";
 
 const MARK = `rgba(${SNOW_RGB}, 0.9)`;
@@ -27,7 +27,7 @@ const FADE_OUT = 0.9;
 const EXTRA = ["chart", "grid", "dims", "kerning"] as const;
 // Smlouvy s klienty nedovolí ukazovat barvy (HEX), písma ani postup —
 // glyfy jsou jen obecné pojmy ze sazby, bez konkrétních hodnot.
-const PUBLIC_WORDS = WORDS.filter((word) => !word.startsWith("#"));
+const publicWords = (english: boolean) => wordsIn(english ? "en" : "cs").filter((word) => !word.startsWith("#"));
 type Kind = "word" | (typeof SHAPES)[number] | (typeof EXTRA)[number];
 
 interface Glyph {
@@ -78,6 +78,9 @@ export function createGlyphLayer(host: HTMLElement, before: Element | null): Gly
   host.insertBefore(canvas, before);
   const ctx = canvas.getContext("2d");
   const font = getComputedStyle(host).fontFamily || "sans-serif";
+  // Jazyk stránky z <html lang> (srovnává ho _app).
+  const english = host.ownerDocument.documentElement.lang === "en";
+  const PUBLIC_WORDS = publicWords(english);
   const glyphs: Glyph[] = [];
   let drawn = false;
 
@@ -252,7 +255,7 @@ export function createGlyphLayer(host: HTMLElement, before: Element | null): Gly
         ctx.fillRect(bx, y0 - h * v * grow, bw, h * v * grow);
       });
       ctx.fillStyle = ACCENT;
-      label("HIERARCHIE", x0, y0 + 4, 0.8 * a * p, 7);
+      label(english ? "HIERARCHY" : "HIERARCHIE", x0, y0 + 4, 0.8 * a * p, 7);
       return { x: x0, y: y0 - h, w, h };
     } else if (g.kind === "grid") {
       // Mřížka 3 × 3 (třetiny) s průsečíky.
@@ -270,7 +273,7 @@ export function createGlyphLayer(host: HTMLElement, before: Element | null): Gly
       ctx.setLineDash([]);
       ctx.globalAlpha = a * clamp01((p - 0.6) / 0.3);
       for (let i = 1; i < 3; i++) for (let j = 1; j < 3; j++) dot(x0 + (s * i) / 3, y0 + (s * j) / 3, 1.8);
-      label("MŘÍŽKA 3 × 3", x0, y0 + s + 4, 0.8 * a * p, 7);
+      label(english ? "GRID 3 × 3" : "MŘÍŽKA 3 × 3", x0, y0 + s + 4, 0.8 * a * p, 7);
       return { x: x0, y: y0, w: s, h: s };
     } else if (g.kind === "dims") {
       // Kóta: vodorovná čára se zarážkami a rozměrem.

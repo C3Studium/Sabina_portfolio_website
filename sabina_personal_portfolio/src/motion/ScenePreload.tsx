@@ -16,6 +16,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import { pagePath } from "@/lib/i18n";
 import { atlasSlot, decodeForAtlas } from "@/components/3D/DepthRibbon/bitmaps";
 import { isTouchDevice, sceneImage } from "@/lib/device";
 
@@ -90,7 +91,7 @@ async function warmProjects(prefetch: (path: string) => Promise<void>) {
 
 export default function ScenePreload() {
   const router = useRouter();
-  const onProjects = router.pathname.startsWith("/projects");
+  const onProjects = pagePath(router.pathname).startsWith("/projects");
 
   useEffect(() => {
     if (started || onProjects) return;

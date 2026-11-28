@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/router";
+import { usePagePath, useT } from "@/lib/i18n";
+import { SiteLanguageSwitcher } from "../language";
 import { AnimatePresence, motion } from "framer-motion";
 import { NAV_ITEMS, currentNavIndex, visibleNavItems } from "../nav-items";
 import { openSection } from "../section-popup/open";
@@ -9,7 +10,7 @@ import styles from "./styles.module.scss";
 // V menu navíc úvodní stránka jako první položka — logo v hlavičce samo
 // nestačí (na telefonu ho nikdo za odkaz nepovažuje). Hlavička na šířku ji
 // nemá, proto není v NAV_ITEMS.
-const HOME_ITEM: (typeof NAV_ITEMS)[number] = { label: "Úvod", href: "/" };
+const HOME_ITEM: (typeof NAV_ITEMS)[number] = { label: "Úvod", en: "Home", href: "/" };
 // Bez referencí (přepínač ze Studia) položka Reference chybí — viz nav-items.
 const itemsFor = (showReviews: boolean): (typeof NAV_ITEMS)[number][] => [HOME_ITEM, ...visibleNavItems(showReviews)];
 
@@ -88,7 +89,7 @@ type MenuProps = {
 };
 
 function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<MenuProps, "open">) {
-  const { pathname } = useRouter();
+  const pathname = usePagePath();
   const ITEMS = itemsFor(showReviews);
   // Kde návštěvník je — změří se jednou při otevření. Index z nav-items
   // ukazuje do NAV_ITEMS; tady se hledá tatáž položka v (možná zkráceném) seznamu.
@@ -99,7 +100,9 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
   });
   const [hover, setHover] = useState<number | null>(null);
   const framed = hover ?? (active >= 0 ? active : null);
-  const where = active >= 0 ? ITEMS[active].label : "Úvod";
+  const t = useT();
+  const labelOf = (item: (typeof NAV_ITEMS)[number]) => t({ cs: item.label, en: item.en });
+  const where = labelOf(active >= 0 ? ITEMS[active] : HOME_ITEM);
 
   return (
     <motion.div
@@ -119,11 +122,15 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
             <span className={styles.dot} aria-hidden="true" />
             Menu · {String(ITEMS.length).padStart(2, "0")}
           </motion.p>
+          {/* Jazyk webu (CS · EN) — na telefonu je menu jediné místo nahoře. */}
+          <motion.div className={styles.lang} variants={FADE}>
+            <SiteLanguageSwitcher />
+          </motion.div>
           <motion.button
             type="button"
             className={styles.close}
             onClick={onClose}
-            aria-label="Zavřít menu"
+            aria-label={t({ cs: "Zavřít menu", en: "Close menu" })}
             variants={FADE}
           >
             <CloseIcon />
@@ -133,7 +140,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
         {/* Pravítko pod horní lištou — dílky jako na plátně studie. */}
         <motion.span className={styles.ruler} variants={FADE} aria-hidden="true" />
 
-        <nav className={styles.nav} aria-label="Hlavní navigace" onPointerLeave={() => setHover(null)}>
+        <nav className={styles.nav} aria-label={t({ cs: "Hlavní navigace", en: "Main navigation" })} onPointerLeave={() => setHover(null)}>
           {ITEMS.map((item, index) => {
             const isActive = index === active;
             return (
@@ -172,7 +179,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
                 </span>
                 <span className={styles.mask}>
                   <motion.span className={styles.linkLabel} variants={RISE}>
-                    {item.label}
+                    {labelOf(item)}
                     {framed === index ? (
                       <motion.span
                         layoutId="menu-frame"
@@ -184,7 +191,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
                         <i />
                         <i />
                         <i />
-                        {isActive ? <b>Jste tady</b> : null}
+                        {isActive ? <b>{t({ cs: "Jste tady", en: "You are here" })}</b> : null}
                       </motion.span>
                     ) : null}
                   </motion.span>
@@ -199,7 +206,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
 
         <motion.div className={styles.bottom} variants={FADE}>
           <p className={styles.where}>
-            Jste na <span>{where}</span>
+            {t({ cs: "Jste na", en: "You're on" })} <span>{where}</span>
           </p>
           <button
             type="button"

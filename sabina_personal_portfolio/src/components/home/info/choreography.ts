@@ -29,6 +29,39 @@ import { isTyped, resetTyped } from "@/components/home/typing";
 import { PROCESS, PROCESS_PINNED } from "@/components/home/designer-timeline";
 import type { LayerRow } from "./designer";
 import { PORTRAIT_TABLET, viewFrame, viewportHeight } from "@/lib/fluid";
+import { useLang } from "@/lib/i18n";
+
+// Popisky výběru a řádky panelu vrstev v jazyce stránky.
+const WORDS = {
+  cs: {
+    scene: "3D scéna",
+    portrait: "Portrét",
+    tool: "Nástroj",
+    copy: "kopie",
+    heading: "Nadpis",
+    text: "Text",
+    cards: "Karty služeb",
+    stats: "Statistiky",
+    processHeading: "Nadpis procesu",
+    hint: "Nápověda",
+    scrollHint: "Objevujte posunutím",
+    selection: (n: number) => `Výběr · ${n} vrstev`,
+  },
+  en: {
+    scene: "3D scene",
+    portrait: "Portrait",
+    tool: "Tool",
+    copy: "copy",
+    heading: "Heading",
+    text: "Text",
+    cards: "Service cards",
+    stats: "Stats",
+    processHeading: "Process heading",
+    hint: "Hint",
+    scrollHint: "Scroll to explore",
+    selection: (n: number) => `Selection · ${n} layers`,
+  },
+};
 
 /* ---------- Časy ---------- */
 
@@ -211,6 +244,7 @@ export type Shortcut = "duplicate" | "delete" | "select" | "text" | "send" | nul
 
 export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) {
   const registry = useRefRegistry();
+  const W = WORDS[useLang()];
   const flow = useMemo(() => flowFor(names.length), [names.length]);
 
   const cursor = {
@@ -362,31 +396,31 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
           click(h, HERO.deleteClick, heroAt(421) - HERO.deleteClick),
         );
         menuHot = h < HERO.remove ? within([HERO.toDelete[1] - 0.002, HERO.toDelete[1]])(h) : 0;
-        if (h >= HERO.select && h < HERO.remove) select = { r: gallery, label: "3D scéna", o: 1 };
+        if (h >= HERO.select && h < HERO.remove) select = { r: gallery, label: W.scene, o: 1 };
         active = h >= HERO.select && h < HERO.remove ? "gallery" : null;
         if (near(h, HERO.remove, HERO.remove - HERO.deleteClick, heroAt(428) - HERO.remove)) key = "delete";
       } else if (galleryPt && deletePt && h < HERO.portrait) {
         pos = move(deletePt, portraitPt, within(HERO.toPortrait)(h));
         const grabbed = within([heroAt(480), HERO.portrait])(h);
         press = grabbed;
-        select = { r: heroPortrait, label: "Portrét", o: grabbed };
+        select = { r: heroPortrait, label: W.portrait, o: grabbed };
       } else {
         // Drží portrét (přelet).
         const grip: Window = [HERO.toPortrait[1], HERO.portrait];
         pos = galleryPt ? portraitPt : move([fx + vw + 40, fy + vh * 0.62], portraitPt, within(HERO.toPortrait)(h));
         press = galleryPt ? 1 : within(grip)(h);
-        select = { r: heroPortrait, label: "Portrét", o: galleryPt ? 1 : within(grip)(h) };
+        select = { r: heroPortrait, label: W.portrait, o: galleryPt ? 1 : within(grip)(h) };
         active = "portrait";
       }
     } else if (p < flow.toPill[0]) {
       // ---- Puštění portrétu na místě. ----
       pos = grabOf(info);
       press = 1 - within([0, 0.02])(p);
-      select = { r: info, label: "Portrét", o: 1 - within([0.012, 0.035])(p) };
+      select = { r: info, label: W.portrait, o: 1 - within([0.012, 0.035])(p) };
       active = "portrait";
     } else if (p < flow.toPill[1]) {
       pos = move(grabOf(info), pillPt(0), within(flow.toPill)(p));
-      select = { r: info, label: "Portrét", o: 1 - within([0.012, 0.035])(p) };
+      select = { r: info, label: W.portrait, o: 1 - within([0.012, 0.035])(p) };
       active = "pill-0";
     } else if (p < flow.dupStart || (last < 1 && p < flow.toHeading[0])) {
       // ---- První pilulka: myš na ní, uprostřed stavby klik (výběr). ----
@@ -406,33 +440,33 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       const dragging = p < d.drop;
       press = dragging ? 1 : 0;
       duplicate = dragging ? within([d.a, d.a + 0.005])(p) : 0;
-      if (r) select = { r, label: dragging ? `${names[i - 1]} kopie` : names[i], o: 1 };
+      if (r) select = { r, label: dragging ? `${names[i - 1]} ${W.copy}` : names[i], o: 1 };
       active = `pill-${i}`;
       if (dragging) key = "duplicate";
     } else if (p < flow.toHeading[1]) {
       pos = move(pillPt(last), textPt(heading), within(flow.toHeading)(p));
-      if (heading) hovered = { r: heading, label: "Nadpis", o: within([flow.toHeading[1] - 0.008, flow.toHeading[1]])(p) };
+      if (heading) hovered = { r: heading, label: W.heading, o: within([flow.toHeading[1] - 0.008, flow.toHeading[1]])(p) };
       active = "heading";
     } else if (p < flow.toLead[0]) {
       // ---- Nadpis: najetí (rámeček), klik → píše se. ----
       pos = textPt(heading);
       press = click(p, flow.headingClick);
       if (heading) {
-        if (p >= flow.headingClick) select = { r: heading, label: "Nadpis", o: 1 };
-        else hovered = { r: heading, label: "Nadpis", o: 1 };
+        if (p >= flow.headingClick) select = { r: heading, label: W.heading, o: 1 };
+        else hovered = { r: heading, label: W.heading, o: 1 };
       }
       if (p >= flow.headingClick) key = "text";
       active = "heading";
     } else if (p < flow.toLead[1]) {
       pos = move(textPt(heading), textPt(lead), within(flow.toLead)(p));
-      if (lead) hovered = { r: lead, label: "Text", o: within([flow.toLead[1] - 0.008, flow.toLead[1]])(p) };
+      if (lead) hovered = { r: lead, label: W.text, o: within([flow.toLead[1] - 0.008, flow.toLead[1]])(p) };
       active = "lead";
     } else if (p < flow.toCards[0]) {
       pos = textPt(lead);
       press = click(p, flow.leadClick);
       if (lead) {
-        if (p >= flow.leadClick) select = { r: lead, label: "Text", o: 1 };
-        else hovered = { r: lead, label: "Text", o: 1 };
+        if (p >= flow.leadClick) select = { r: lead, label: W.text, o: 1 };
+        else hovered = { r: lead, label: W.text, o: 1 };
       }
       if (p >= flow.leadClick) key = "text";
       active = "lead";
@@ -455,7 +489,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       // lišty, který myš drží). ----
       pos = stats ? [Math.min(stats.left + vw * 0.08, fx + vw + 40), stats.top + stats.height / 2] : [fx + vw * 0.5, fy + vh - 20];
       press = 1 - within([flow.barDrag[1], flow.barDrag[1] + 0.004])(p);
-      if (stats) select = { r: stats, label: "Statistiky", o: 1 - within([flow.barDrag[1], flow.rest[0]])(p) };
+      if (stats) select = { r: stats, label: W.stats, o: 1 - within([flow.barDrag[1], flow.rest[0]])(p) };
       active = "stats";
     } else if (p < flow.delBar.to[0]) {
       // ---- Volný čas: myš „přemýšlí" — pomalu krouží, karty jsou volné. ----
@@ -473,7 +507,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       const barPt: Pt = stats ? center(stats) : [fx + vw * 0.5, fy + vh - 20];
       pos = move([fx + vw * 0.58, fy + vh * 0.62], barPt, within(flow.delBar.to)(p));
       press = click(p, flow.delBar.select);
-      if (stats && p >= flow.delBar.select && p < flow.delBar.remove) select = { r: stats, label: "Statistiky", o: 1 };
+      if (stats && p >= flow.delBar.select && p < flow.delBar.remove) select = { r: stats, label: W.stats, o: 1 };
       if (near(p, flow.delBar.remove)) key = "delete";
       active = p < flow.delBar.remove ? "stats" : null;
     } else if (p < flow.marquee.to[0]) {
@@ -482,7 +516,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       const cardsPt: Pt = cardsBox ? [cardsBox.left + cardsBox.width * 0.3, cardsBox.top + cardsBox.height * 0.4] : [fx + vw * 0.7, fy + vh * 0.4];
       pos = move(barPt, cardsPt, within(flow.delCards.to)(p));
       press = click(p, flow.delCards.select);
-      if (cardsBox && p >= flow.delCards.select && p < flow.delCards.remove) select = { r: cardsBox, label: "Karty služeb", o: 1 };
+      if (cardsBox && p >= flow.delCards.select && p < flow.delCards.remove) select = { r: cardsBox, label: W.cards, o: 1 };
       if (near(p, flow.delCards.remove)) key = "delete";
       active = p < flow.delCards.remove ? "cards" : null;
     } else if (p < flow.toPortrait[0]) {
@@ -503,7 +537,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
         }
       }
       if (intro && p >= flow.marquee.select && p < flow.marquee.remove) {
-        select = { r: intro, label: `Výběr · ${names.length + 4} vrstev`, o: 1 };
+        select = { r: intro, label: W.selection(names.length + 4), o: 1 };
         key = "select";
       }
       if (near(p, flow.marquee.remove)) key = "delete";
@@ -513,7 +547,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       const end: Pt = intro ? [intro.right + 18, intro.bottom + 18] : [fx + vw * 0.25, fy + vh * 0.85];
       pos = move(end, grabOf(info), within(flow.toPortrait)(p));
       press = within([flow.grab - 0.004, flow.grab])(p);
-      select = { r: info, label: "Portrét", o: press };
+      select = { r: info, label: W.portrait, o: press };
       active = "portrait";
     } else if (pe < 1 || ps < PROCESS.flightEnd) {
       // ---- Let portrétu do Procesu: kopie ve fixed, myš ji nese. Dosedne
@@ -526,7 +560,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
       flying = mixRect(info, to, ease(clamp01(t)));
       pos = grabOf(flying);
       press = 1 - within([0.94, 0.99])(rest);
-      if (rest < 0.99) select = { r: flying, label: "Portrét", o: 1 - within([0.94, 0.99])(rest) };
+      if (rest < 0.99) select = { r: flying, label: W.portrait, o: 1 - within([0.94, 0.99])(rest) };
       active = "portrait";
     } else {
       // ---- Proces: napsat nadpis a text, přidat nápovědu, odejít. ----
@@ -538,8 +572,8 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
         pos = move(start, textPt(headline), within(PROCESS.toHeadline)(ps));
         press = click(ps, PROCESS.headlineClick, 0.004);
         if (headline) {
-          if (ps >= PROCESS.headlineClick) select = { r: headline, label: "Nadpis", o: 1 };
-          else hovered = { r: headline, label: "Nadpis", o: within([PROCESS.toHeadline[1] - 0.004, PROCESS.toHeadline[1]])(ps) };
+          if (ps >= PROCESS.headlineClick) select = { r: headline, label: W.heading, o: 1 };
+          else hovered = { r: headline, label: W.heading, o: within([PROCESS.toHeadline[1] - 0.004, PROCESS.toHeadline[1]])(ps) };
         }
         if (ps >= PROCESS.headlineClick) key = "text";
         active = "p-headline";
@@ -547,8 +581,8 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
         pos = move(textPt(headline), textPt(plead), within(PROCESS.toLead)(ps));
         press = click(ps, PROCESS.leadClick, 0.004);
         if (plead) {
-          if (ps >= PROCESS.leadClick) select = { r: plead, label: "Text", o: 1 };
-          else hovered = { r: plead, label: "Text", o: within([PROCESS.toLead[1] - 0.004, PROCESS.toLead[1]])(ps) };
+          if (ps >= PROCESS.leadClick) select = { r: plead, label: W.text, o: 1 };
+          else hovered = { r: plead, label: W.text, o: within([PROCESS.toLead[1] - 0.004, PROCESS.toLead[1]])(ps) };
         }
         if (ps >= PROCESS.leadClick) key = "text";
         active = "p-lead";
@@ -556,7 +590,7 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
         const hintPt: Pt = hint ? [hint.left + 20, hint.top + hint.height / 2] : textPt(plead);
         pos = move(textPt(plead), hintPt, within(PROCESS.toHint)(ps));
         press = click(ps, PROCESS.hintClick, 0.004);
-        if (hint && ps >= PROCESS.hintClick) select = { r: hint, label: "Nápověda", o: 1 };
+        if (hint && ps >= PROCESS.hintClick) select = { r: hint, label: W.hint, o: 1 };
         active = "p-hint";
       } else {
         const hintPt: Pt = hint ? [hint.left + 20, hint.top + hint.height / 2] : [fx + vw * 0.3, fy + vh * 0.8];
@@ -632,24 +666,24 @@ export function useDesigner({ stage, names, refs, cardsPad, enabled }: Options) 
     const T = pe >= 1 && ps > 0 ? 2 + ps : p > 0 ? 1 + p : h;
     const leftGone = 1 + flow.marquee.remove;
     const events: { t: number; until?: number; row: LayerRow }[] = [
-      { t: HERO.select, until: HERO.remove, row: { id: "gallery", kind: "frame", name: "3D scéna" } },
-      { t: HERO.portrait, row: { id: "portrait", kind: "image", name: "Portrét" } },
-      { t: 1 + flow.pill[0], until: leftGone, row: { id: "pill-0", kind: "pill", name: names[0] ?? "Nástroj" } },
+      { t: HERO.select, until: HERO.remove, row: { id: "gallery", kind: "frame", name: W.scene } },
+      { t: HERO.portrait, row: { id: "portrait", kind: "image", name: W.portrait } },
+      { t: 1 + flow.pill[0], until: leftGone, row: { id: "pill-0", kind: "pill", name: names[0] ?? W.tool } },
       ...names.slice(1).map((name, k) => {
         const d = flow.dup(k + 1);
         return {
           t: 1 + d.a,
           until: leftGone,
-          row: { id: `pill-${k + 1}`, kind: "pill" as const, name: p < d.drop ? `${names[k]} kopie` : name },
+          row: { id: `pill-${k + 1}`, kind: "pill" as const, name: p < d.drop ? `${names[k]} ${W.copy}` : name },
         };
       }),
-      { t: 1 + flow.toHeading[1], until: leftGone, row: { id: "heading", kind: "text", name: "Nadpis" } },
-      { t: 1 + flow.toLead[1], until: leftGone, row: { id: "lead", kind: "text", name: "Text" } },
-      { t: 1 + flow.draw[0], until: 1 + flow.delCards.remove, row: { id: "cards", kind: "frame", name: "Karty služeb" } },
-      { t: 1 + flow.barDrag[0], until: 1 + flow.delBar.remove, row: { id: "stats", kind: "bar", name: "Statistiky" } },
-      { t: 2 + PROCESS.toHeadline[1], row: { id: "p-headline", kind: "text", name: "Nadpis procesu" } },
-      { t: 2 + PROCESS.toLead[1], row: { id: "p-lead", kind: "text", name: "Text" } },
-      { t: 2 + PROCESS.hintClick, row: { id: "p-hint", kind: "bar", name: "Objevujte posunutím" } },
+      { t: 1 + flow.toHeading[1], until: leftGone, row: { id: "heading", kind: "text", name: W.heading } },
+      { t: 1 + flow.toLead[1], until: leftGone, row: { id: "lead", kind: "text", name: W.text } },
+      { t: 1 + flow.draw[0], until: 1 + flow.delCards.remove, row: { id: "cards", kind: "frame", name: W.cards } },
+      { t: 1 + flow.barDrag[0], until: 1 + flow.delBar.remove, row: { id: "stats", kind: "bar", name: W.stats } },
+      { t: 2 + PROCESS.toHeadline[1], row: { id: "p-headline", kind: "text", name: W.processHeading } },
+      { t: 2 + PROCESS.toLead[1], row: { id: "p-lead", kind: "text", name: W.text } },
+      { t: 2 + PROCESS.hintClick, row: { id: "p-hint", kind: "bar", name: W.scrollHint } },
     ];
     const rows = events
       .filter((event) => T >= event.t && (event.until === undefined || T < event.until))

@@ -16,6 +16,8 @@ import Cursor from "@/components/common/cursor";
 import Stats from "@/components/common/stats";
 import Scrollbar from "@/components/common/scrollbar";
 import { withStudio } from "@c3studium/valecms";
+import { DEFAULT_LANG, LangProvider, LangRoot, isLang, pagePath } from "@/lib/i18n";
+import { SiteLanguageChooser, useChosenLanguage } from "@/components/layout/language";
 import type { GlobalCopy } from "@/lib/site/globals";
 import { isScenePage } from "@/lib/scene-pages";
 import Preloader from "@/motion/Preloader";
@@ -61,17 +63,34 @@ declare global {
 // vlastní načítání nemá: `App.getInitialProps` by celý web odhlásil ze
 // statické generace. Stránka bez getStaticProps (404) nepředá nic a komponenty
 // sáhnou po záloze z kódu.
-type GlobalPageProps = { globals?: GlobalCopy | null };
+//
+// `globalsByLang`: stránka mimo pages/[lang] (404) neví, v jakém jazyce je —
+// pošle globály všech jazyků a tady se vybere podle volby návštěvníka.
+type GlobalPageProps = { globals?: GlobalCopy | null; globalsByLang?: Record<string, GlobalCopy> | null };
 
 // Stránka náhledu povrchu Kontakt pro Studio (src/lib/cms/layout.ts `preview`).
 const CONTACT_PREVIEW = "/studio/preview/contact";
 
 function App({ Component, pageProps, router }: AppProps) {
-  const scenePage = isScenePage(router.pathname);
+  // Cesta bez skryté složky jazyka (pages/[lang]): `/[lang]/projects` → `/projects`.
+  const path = pagePath(router.pathname);
+  const scenePage = isScenePage(path);
   // Stav kontaktního modalu žije tady: otevírá ho tlačítko v hlavičce,
   // ale modal je její sourozenec, ne potomek.
   const [contactOpen, setContactOpen] = useState(false);
-  const globals = (pageProps as GlobalPageProps).globals ?? null;
+  const { globals: pageGlobals = null, globalsByLang = null } = pageProps as GlobalPageProps;
+  // Volba návštěvníka (cookie) — jen pro stránku s `globalsByLang` (404).
+  const chosen = useChosenLanguage();
+  const globals = (globalsByLang && chosen && globalsByLang[chosen]) || pageGlobals;
+  const current = globals?.language?.current;
+  const lang = isLang(current) ? current : DEFAULT_LANG;
+  const codes = globals?.language?.codes ?? [DEFAULT_LANG];
+
+  // `<html lang>` podle stránky — _document ho vykreslí z parametru routy,
+  // tady se srovná po navigaci na stránku mimo [lang] (404) a po volbě.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   // Ostatní výzvy (CTA na homepage) modal otevírají událostí — openContact().
   useEffect(() => {
@@ -159,7 +178,8 @@ function App({ Component, pageProps, router }: AppProps) {
   }, []);
 
   return (
-    <SeoProvider seo={(pageProps as { globals?: GlobalCopy }).globals?.seo}>
+    <LangProvider lang={lang} codes={codes}>
+    <SeoProvider seo={globals?.seo}>
     <div className={`${poppins.variable} ${caveat.variable} ${poppins.className}`}>
       <SiteHead />
       <ShaderBackground />
@@ -191,19 +211,22 @@ function App({ Component, pageProps, router }: AppProps) {
           přechod na /projects plynulý. */}
       <ScenePreload />
       <SectionPopups
-        content={router.pathname === "/" ? ((pageProps as { content?: HomeContent }).content ?? null) : null}
+        content={path === "/" ? ((pageProps as { content?: HomeContent }).content ?? null) : null}
         showReviews={globals?.settings?.showReviews ?? true}
       />
       <ContactModal
         // Náhled povrchu Kontakt ve Studiu (pages/studio/preview/contact): modál otevřený sám.
-        open={contactOpen || router.pathname === CONTACT_PREVIEW}
+        open={contactOpen || path === CONTACT_PREVIEW}
         onClose={() => setContactOpen(false)}
         copy={globals?.contact}
         brief={globals?.brief ?? null}
       />
+      {/* Otázka na jazyk po úvodu (jen dokud návštěvník nevybral). */}
+      <SiteLanguageChooser />
     </div>
     </SeoProvider>
+    </LangProvider>
   );
 }
 
-export default withStudio(App, { chrome: [Preloader, PageTransition, CookieBanner, MotionChoice, Analytics, Toaster], providers: [CookiesProvider, PerformanceProvider, LoadProvider, RefProvider] })
+export default withStudio(App, { chrome: [Preloader, PageTransition, CookieBanner, MotionChoice, Analytics, Toaster], providers: [LangRoot, CookiesProvider, PerformanceProvider, LoadProvider, RefProvider] })

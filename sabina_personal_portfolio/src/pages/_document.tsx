@@ -1,4 +1,4 @@
-import { Html, Head, Main, NextScript } from "next/document";
+import { Html, Head, Main, NextScript, type DocumentProps } from "next/document";
 // Stiskne `data-preload="1"` do `<html>`: stránka je pod oponou schovaná od
 // prvního snímku, dřív než se načte JavaScript. Preloader atribut sundá, až
 // dojede; na editační ploše Studia ho sundá StudioMotionGuard.
@@ -11,9 +11,12 @@ import { BOOT as MOTION_BOOT } from "@/lib/motion-preference";
 // Vercelu; NEXT_PUBLIC_GTM_ID ji jen může přepsat (jen tvar GTM-XXXXXXX).
 const GTM_ID = /^GTM-[A-Z0-9]{4,12}$/.test(process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "") ? process.env.NEXT_PUBLIC_GTM_ID!.trim() : "GTM-PV9DWBCM";
 
-export default function Document() {
+export default function Document({ __NEXT_DATA__ }: DocumentProps) {
+  // Jazyk stránky z parametru skryté složky pages/[lang] (src/proxy.ts);
+  // stránky mimo ni (404, Studio) česky — _app to po volbě srovná.
+  const lang = __NEXT_DATA__.query?.lang === "en" ? "en" : "cs";
   return (
-    <Html lang="cs" {...preloadHtmlProps()}>
+    <Html lang={lang} {...preloadHtmlProps()}>
       <Head>
         {/* Značka Google, doslova jak ji Google vydává („hned za prvek <head>"):
             skript kontejneru a pak dataLayer + gtag('js'). Jediný přídavek je

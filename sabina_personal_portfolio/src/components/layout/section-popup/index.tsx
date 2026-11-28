@@ -26,6 +26,7 @@ import { useStacked } from "@/lib/fluid";
 import type { HomeContent } from "@/lib/site/home-content";
 import { RefProvider } from "@/providers/RefContext";
 import { SECTION_OPEN_EVENT, type SectionKey } from "./open";
+import { pick, useLang } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -59,10 +60,10 @@ const SIMPLE: Variants = {
   exit: { y: "4%", opacity: 0, transition: { duration: 0.25, ease: [0.65, 0, 0.35, 1] } },
 };
 
-const LABELS: Record<SectionKey, string> = {
-  references: "Reference",
-  services: "Služby",
-  process: "Spolupráce",
+const LABELS: Record<SectionKey, { cs: string; en: string }> = {
+  references: { cs: "Reference", en: "Testimonials" },
+  services: { cs: "Služby", en: "Services" },
+  process: { cs: "Spolupráce", en: "Collaboration" },
 };
 
 // Jak dlouho se CTA postaví (s) a za kolik se při zavření rozebere.
@@ -79,9 +80,10 @@ function CloseIcon() {
 
 // Obsah úvodní stránky pro okna mimo ni (pages/api/home-content.ts) —
 // jednou za návštěvu, sdílený všemi okny.
+// V jazyce stránky — API leží mimo src/proxy.ts, cookie za něj nikdo nepřečte.
 let fetched: Promise<HomeContent | null> | null = null;
-const fetchContent = () =>
-  (fetched ??= fetch("/api/home-content")
+const fetchContent = (lang: string) =>
+  (fetched ??= fetch(`/api/home-content?lang=${encodeURIComponent(lang)}`)
     .then((res) => (res.ok ? (res.json() as Promise<HomeContent>) : null))
     .catch(() => {
       fetched = null;
@@ -93,12 +95,13 @@ export default function SectionPopups({ content: pageContent = null, showReviews
   // Na úvodní stránce obsah z pageProps; jinde se načte, než se okno
   // poprvé otevře (chvíli po načtení stránky), a do té doby zálohy.
   const [loaded, setLoaded] = useState<HomeContent | null>(null);
+  const lang = useLang();
   const content = pageContent ?? loaded;
   useEffect(() => {
     if (pageContent || loaded) return;
     let live = true;
     const timer = window.setTimeout(() => {
-      fetchContent().then((data) => {
+      fetchContent(lang).then((data) => {
         if (live && data) setLoaded(data);
       });
     }, active ? 0 : 2000);
@@ -106,7 +109,7 @@ export default function SectionPopups({ content: pageContent = null, showReviews
       live = false;
       window.clearTimeout(timer);
     };
-  }, [pageContent, loaded, active]);
+  }, [pageContent, loaded, active, lang]);
   const [closing, setClosing] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -237,7 +240,7 @@ export default function SectionPopups({ content: pageContent = null, showReviews
           data-section={active}
           role="dialog"
           aria-modal="true"
-          aria-label={LABELS[active]}
+          aria-label={pick(lang, LABELS[active])}
           variants={stacked ? SIMPLE : PANELS[active]}
           initial="hidden"
           animate="shown"
@@ -252,13 +255,13 @@ export default function SectionPopups({ content: pageContent = null, showReviews
             <RefProvider>{body}</RefProvider>
           </div>
           <span className={styles.label} aria-hidden="true">
-            {LABELS[active]}
+            {pick(lang, LABELS[active])}
           </span>
           <button
             ref={closeRef}
             type="button"
             className={styles.close}
-            aria-label="Zavřít"
+            aria-label={pick(lang, { cs: "Zavřít", en: "Close" })}
             onClick={close}
           >
             <CloseIcon />

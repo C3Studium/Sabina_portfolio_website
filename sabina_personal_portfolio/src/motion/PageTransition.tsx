@@ -15,9 +15,10 @@
 // stránka, kotvy (`#sluzby`), cokoli s `data-no-veil` a klik, který už někdo
 // zpracoval — třeba tlačítko kontaktu, které otevírá modál.
 
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { PageVeil, type VeilSceneProps } from "@c3studium/valecms/motion";
 import { projectNameFor } from "@/lib/project-names";
+import { pick, useLang, type Lang } from "@/lib/i18n";
 
 import styles from "./PageTransition.module.scss";
 
@@ -44,12 +45,12 @@ const LETTER_STAGGER = { max: 0.035, total: 0.26 };
 /** Jméno cílové stránky uprostřed přechodu. Projekt: jeho jméno, pokud ho
  *  stránka už vykreslila (lib/project-names — scéna Portfolio, karusel
  *  hera), jinak obecně „Případová studie". Jinde bez jména. */
-const nameFor = (path: string): string | null => {
+const nameIn = (lang: Lang) => (path: string): string | null => {
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  if (clean === "/") return "Úvod";
+  if (clean === "/") return pick(lang, { cs: "Úvod", en: "Home" });
   if (clean === "/projects") return "Portfolio";
-  if (clean.startsWith("/projects/")) return projectNameFor(clean) ?? "Případová studie";
-  if (clean === "/about") return "O mně";
+  if (clean.startsWith("/projects/")) return projectNameFor(clean) ?? pick(lang, { cs: "Případová studie", en: "Case study" });
+  if (clean === "/about") return pick(lang, { cs: "O mně", en: "About me" });
   return null;
 };
 
@@ -146,6 +147,8 @@ export default function PageTransition() {
   // z props už s ním.
   const [fromScene, setFromScene] = useState(false);
   const times = fromScene ? TIMES_SCENE : TIMES;
+  const lang = useLang();
+  const nameFor = useMemo(() => nameIn(lang), [lang]);
   return (
     <PageVeil
       scene={Scene}

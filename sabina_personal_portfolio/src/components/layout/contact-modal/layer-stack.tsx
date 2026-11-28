@@ -12,12 +12,14 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { mediaUrl } from "@/lib/media";
-import { splitGrouped, type GroupedSplit } from "@/lib/banner-layers";
+import { layerName, splitGrouped, type GroupedSplit } from "@/lib/banner-layers";
+import { useLang } from "@/lib/i18n";
 import styles from "./layer-stack.module.scss";
 
 const BANNER = "/assets/banners/gummylife_banner2.png";
 
 export default function LayerStack() {
+  const lang = useLang();
   const [split, setSplit] = useState<GroupedSplit | null>(null);
   const [spread, setSpread] = useState(false);
 
@@ -56,7 +58,7 @@ export default function LayerStack() {
             <svg className={styles.frame} viewBox="0 0 100 100" preserveAspectRatio="none">
               <rect x="0" y="0" width="100" height="100" pathLength={1} vectorEffect="non-scaling-stroke" />
             </svg>
-            <span className={styles.label}>{layer.name}</span>
+            <span className={styles.label}>{layerName(layer.name, lang)}</span>
           </div>
         ))}
       </div>

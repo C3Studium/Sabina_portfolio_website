@@ -7,13 +7,10 @@
 import { Section, Text } from "@react-email/components";
 import { ACCENT, Button, Headline, Kicker, Lead, Note, Rows, SNOW_SOFT, Shell } from "./shell";
 import { INQUIRY, defaultsOf, fill, paragraphs, type MailTexts } from "./texts";
-import { emailOf, type ContactPayload } from "./types";
+import { channelKind, emailOf, type ContactPayload } from "./types";
 
-const HOW: Record<string, string> = {
-  "Zavolejte mi": "zavolat",
-  "Napište e-mail": "napsat e-mail",
-  "Zpráva na WhatsApp": "napsat na WhatsApp",
-};
+// Podle druhu kanálu — popisek může být i anglický (poptávka z anglického webu).
+const HOW = { call: "zavolat", email: "napsat e-mail", whatsapp: "napsat na WhatsApp" };
 
 export default function ContactInquiry({
   name,
@@ -25,12 +22,13 @@ export default function ContactInquiry({
   answers,
   sentAt,
   texts,
+  lang,
 }: ContactPayload & { sentAt?: string; texts?: MailTexts }) {
   const t = { ...defaultsOf(INQUIRY.fields), ...texts };
   const email = emailOf(emailField) ?? emailOf(contact);
   const what = answers.find((a) => a.key === "what")?.values.join(", ");
   const when = answers.find((a) => a.key === "when")?.values[0];
-  const vars = { jméno: name, jak: HOW[channel] ?? channel.toLowerCase(), co: what, kontakt: contact };
+  const vars = { jméno: name, jak: HOW[channelKind(channel)], co: what, kontakt: contact };
   const lead = paragraphs(fill(t.lead, vars));
   const footer = paragraphs(fill(t.footer, vars));
   return (
@@ -55,6 +53,8 @@ export default function ContactInquiry({
       <Rows
         rows={[
           { label: "Jméno", value: name },
+          // Z anglické verze webu: odpovědi jsou anglicky a klient čeká angličtinu.
+          ...(lang === "en" ? [{ label: "Jazyk webu", value: "angličtina — odpovězte anglicky" }] : []),
           ...(phone.trim() ? [{ label: "Telefon", value: phone.trim() }] : []),
           ...(email ? [{ label: "E-mail", value: email }] : []),
           ...answers.map((a) => ({ label: a.label, value: a.values.join(", ") || "—" })),

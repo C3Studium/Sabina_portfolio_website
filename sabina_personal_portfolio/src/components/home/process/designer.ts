@@ -45,6 +45,57 @@ import {
   type DupWindows,
 } from "./steps";
 import { viewFrame } from "@/lib/fluid";
+import { useLang } from "@/lib/i18n";
+
+// Popisky výběru a řádky panelu vrstev v jazyce stránky.
+const WORDS = {
+  cs: {
+    brief: "Zadání grafiky",
+    heading: "Nadpis",
+    label: "Popisek",
+    value: "Hodnota",
+    note: "Poznámka",
+    briefRows: "Řádky zadání",
+    photo: "Fotka",
+    color: "Barva",
+    copy: "kopie",
+    type: "Typografie",
+    keyVisual: "Hlavní vizuál",
+    variant: "Varianta",
+    client: "Klient",
+    me: "Já",
+    visual: "Vizuál",
+    visualHeading: "Nadpis vizuálu",
+    portrait: "Na výšku",
+    square: "Čtverec",
+    slide: "Prezentace",
+    slideHeading: "Nadpis snímku",
+    brand: "Identita značky",
+  },
+  en: {
+    brief: "Design brief",
+    heading: "Heading",
+    label: "Label",
+    value: "Value",
+    note: "Note",
+    briefRows: "Brief rows",
+    photo: "Photo",
+    color: "Color",
+    copy: "copy",
+    type: "Typography",
+    keyVisual: "Key visual",
+    variant: "Variant",
+    client: "Client",
+    me: "Me",
+    visual: "Visual",
+    visualHeading: "Visual heading",
+    portrait: "Portrait",
+    square: "Square",
+    slide: "Presentation",
+    slideHeading: "Slide heading",
+    brand: "Brand identity",
+  },
+};
 
 /** Co myš napsala / kde právě píše (TypeText `play`, aktivní pole). */
 export type StepTyped = {
@@ -125,6 +176,7 @@ const NONE: StepTyped = {
 };
 
 export function useStepDesigner({ seg, elements, enabled, palette, briefRows, brandColors }: Options) {
+  const W = WORDS[useLang()];
   const TYPING = typingFor(briefRows);
   const cursor = {
     x: useMotionValue(-200),
@@ -305,11 +357,11 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         active = "card";
       } else if (s < S1.toTitle[0]) {
         pos = br;
-        if (card) select = { r: card, label: "Zadání grafiky", o: 1 };
+        if (card) select = { r: card, label: W.brief, o: 1 };
         active = "card";
       } else if (s < S1.rowsStart) {
         // Nadpis karty: klik, píše se.
-        typeAt(title, { toText: S1.toTitle, textClick: S1.titleClick }, br, "Nadpis");
+        typeAt(title, { toText: S1.toTitle, textClick: S1.titleClick }, br, W.heading);
         active = "card";
       } else if (s < rowsEnd) {
         // Řádky: popisek, pak hodnota — myš jede po kartě dolů.
@@ -322,11 +374,11 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         if (s < row.value - 0.012) {
           pos = move(before, textPt(label), within([row.line[0], row.label])(s));
           press = click(s, row.label, 0.006);
-          if (label && s >= row.label) select = { r: label, label: "Popisek", o: 1 };
+          if (label && s >= row.label) select = { r: label, label: W.label, o: 1 };
         } else {
           pos = move(textPt(label), textPt(value), within([row.value - 0.012, row.value])(s));
           press = click(s, row.value, 0.006);
-          if (value && s >= row.value) select = { r: value, label: "Hodnota", o: 1 };
+          if (value && s >= row.value) select = { r: value, label: W.value, o: 1 };
         }
         key = "text";
         active = "card";
@@ -338,16 +390,16 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         // Lístek se dotáhne zprava (jede s myší).
         pos = edgeGrab(note);
         press = s < S1.noteDrag[1] ? 1 : 0;
-        if (note) select = { r: note, label: "Poznámka", o: 1 };
+        if (note) select = { r: note, label: W.note, o: 1 };
         active = "note";
       } else pos = move(grabOf(note), park, within(S1.leave)(s));
       events = [
         { t: S1.textClick, row: { id: "text", kind: "text", name: "Text" } },
-        { t: S1.toCard[1], row: { id: "card", kind: "frame", name: "Zadání grafiky" } },
-        { t: S1.titleClick, row: { id: "title", kind: "text", name: "Nadpis" } },
-        { t: S1.rowsStart, row: { id: "rows", kind: "text", name: `Řádky zadání` } },
-        { t: S1.photo[0], row: { id: "photo", kind: "image", name: "Fotka" } },
-        { t: S1.noteDrag[0], row: { id: "note", kind: "frame", name: "Poznámka" } },
+        { t: S1.toCard[1], row: { id: "card", kind: "frame", name: W.brief } },
+        { t: S1.titleClick, row: { id: "title", kind: "text", name: W.heading } },
+        { t: S1.rowsStart, row: { id: "rows", kind: "text", name: W.briefRows } },
+        { t: S1.photo[0], row: { id: "photo", kind: "image", name: W.photo } },
+        { t: S1.noteDrag[0], row: { id: "note", kind: "frame", name: W.note } },
       ];
     } else if (k === 2) {
       const text = rectOf("s2-text");
@@ -360,7 +412,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         pos = move(textPt(text), mid(swatch(0)), within(S2.toSwatch)(s));
         press = click(s, S2.swatchClick, 0.008);
         const r = swatch(0);
-        if (r && s >= S2.swatchClick) select = { r, label: "Barva", o: 1 };
+        if (r && s >= S2.swatchClick) select = { r, label: W.color, o: 1 };
         active = "swatch-0";
       } else if (last >= 1 && s < swatchDup(last).b) {
         // Duplikáty (Ctrl/⌘ + D): kopie z předchozí barvy na své místo.
@@ -372,7 +424,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         const dragging = s < d.drop;
         press = dragging ? 1 : 0;
         duplicate = dragging ? within([d.a, d.a + 0.006])(s) : 0;
-        if (r) select = { r, label: dragging ? "Barva kopie" : "Barva", o: 1 };
+        if (r) select = { r, label: dragging ? `${W.color} ${W.copy}` : W.color, o: 1 };
         if (dragging) key = "duplicate";
         active = `swatch-${i}`;
       } else if (s < S2.leave[0]) {
@@ -380,13 +432,13 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       } else pos = move(mid(swatch(last)), park, within(S2.leave)(s));
       events = [
         { t: S2.textClick, row: { id: "text", kind: "text", name: "Text" } },
-        { t: S2.type[0], row: { id: "type", kind: "frame", name: "Typografie" } },
-        { t: S2.swatchClick, row: { id: "swatch-0", kind: "pill", name: `Barva ${palette[0] ?? ""}`.trim() } },
+        { t: S2.type[0], row: { id: "type", kind: "frame", name: W.type } },
+        { t: S2.swatchClick, row: { id: "swatch-0", kind: "pill", name: `${W.color} ${palette[0] ?? ""}`.trim() } },
         ...palette.slice(1, last + 1).map((color, n) => {
           const d = swatchDup(n + 1);
           return {
             t: d.a,
-            row: { id: `swatch-${n + 1}`, kind: "pill" as const, name: s < d.drop ? "Barva kopie" : `Barva ${color}` },
+            row: { id: `swatch-${n + 1}`, kind: "pill" as const, name: s < d.drop ? `${W.color} ${W.copy}` : `${W.color} ${color}` },
           };
         }),
       ];
@@ -400,21 +452,21 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       else if (s < S3.top.toSource[0]) {
         pos = move(park, mid(main), within(S3.toMain)(s));
         press = click(s, S3.mainClick, 0.008);
-        if (main && s >= S3.mainClick) select = { r: main, label: "Hlavní vizuál", o: 1 };
+        if (main && s >= S3.mainClick) select = { r: main, label: W.keyVisual, o: 1 };
         active = "s3-main";
       } else if (s < S3.bottom.toSource[0]) {
-        dupFlow(main, top, S3.top, { source: "Hlavní vizuál", copy: "Hlavní vizuál kopie", done: "Varianta" }, corner, mid(main));
+        dupFlow(main, top, S3.top, { source: W.keyVisual, copy: `${W.keyVisual} ${W.copy}`, done: W.variant }, corner, mid(main));
         active = "s3-top";
       } else if (s < S3.leave[0]) {
-        dupFlow(main, bottom, S3.bottom, { source: "Hlavní vizuál", copy: "Hlavní vizuál kopie", done: "Varianta 2" }, corner, corner(top));
+        dupFlow(main, bottom, S3.bottom, { source: W.keyVisual, copy: `${W.keyVisual} ${W.copy}`, done: `${W.variant} 2` }, corner, corner(top));
         active = "s3-bottom";
       } else pos = move(corner(bottom), park, within(S3.leave)(s));
-      const copyName = (w: DupWindows, name: string) => (s < w.resize[1] ? "Hlavní vizuál kopie" : name);
+      const copyName = (w: DupWindows, name: string) => (s < w.resize[1] ? `${W.keyVisual} ${W.copy}` : name);
       events = [
         { t: S3.text[0], row: { id: "text", kind: "text", name: "Text" } },
-        { t: S3.mainClick, row: { id: "s3-main", kind: "image", name: "Hlavní vizuál" } },
-        { t: S3.top.drag[0], row: { id: "s3-top", kind: "image", name: copyName(S3.top, "Varianta") } },
-        { t: S3.bottom.drag[0], row: { id: "s3-bottom", kind: "image", name: copyName(S3.bottom, "Varianta 2") } },
+        { t: S3.mainClick, row: { id: "s3-main", kind: "image", name: W.keyVisual } },
+        { t: S3.top.drag[0], row: { id: "s3-top", kind: "image", name: copyName(S3.top, W.variant) } },
+        { t: S3.bottom.drag[0], row: { id: "s3-bottom", kind: "image", name: copyName(S3.bottom, `${W.variant} 2`) } },
       ];
     } else if (k === 4) {
       const clientMsg = rectOf("s4-client");
@@ -428,8 +480,8 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         pos = move(park, textPt(clientMsg), within(S4.toClient)(s));
         press = click(s, S4.clientClick, 0.008);
         if (clientMsg) {
-          if (s >= S4.clientClick) select = { r: clientMsg, label: "Klient", o: 1 };
-          else hovered = { r: clientMsg, label: "Klient", o: within([S4.toClient[1] - 0.01, S4.toClient[1]])(s) };
+          if (s >= S4.clientClick) select = { r: clientMsg, label: W.client, o: 1 };
+          else hovered = { r: clientMsg, label: W.client, o: within([S4.toClient[1] - 0.01, S4.toClient[1]])(s) };
         }
         active = "client";
       } else if (s < S4.toTitle[0]) {
@@ -437,8 +489,8 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         pos = move(textPt(clientMsg), textPt(me), within(S4.toMe)(s));
         press = click(s, S4.meClick, 0.008);
         if (me) {
-          if (s >= S4.meClick) select = { r: me, label: "Já", o: 1 };
-          else hovered = { r: me, label: "Já", o: within([S4.toMe[1] - 0.01, S4.toMe[1]])(s) };
+          if (s >= S4.meClick) select = { r: me, label: W.me, o: 1 };
+          else hovered = { r: me, label: W.me, o: within([S4.toMe[1] - 0.01, S4.toMe[1]])(s) };
         }
         if (s >= S4.meType) key = "text";
         active = "me";
@@ -447,15 +499,15 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         pos = move(textPt(me), mid(title), within(S4.toTitle)(s));
         press = click(s, S4.titleClick, 0.008);
         if (title) {
-          if (s >= S4.titleClick) select = { r: title, label: "T · Nadpis", o: 1 };
-          else hovered = { r: title, label: "T · Nadpis", o: within([S4.toTitle[1] - 0.01, S4.toTitle[1]])(s) };
+          if (s >= S4.titleClick) select = { r: title, label: `T · ${W.heading}`, o: 1 };
+          else hovered = { r: title, label: `T · ${W.heading}`, o: within([S4.toTitle[1] - 0.01, S4.toTitle[1]])(s) };
         }
         active = "title";
       } else if (s < S4.leave[0]) {
         // Pole velikosti: klik, nové číslo — nadpis se zvětší.
         pos = move(mid(title), mid(size), within(S4.toSize)(s));
         press = click(s, S4.sizeClick, 0.008);
-        if (title) select = { r: title, label: "T · Nadpis", o: 1 };
+        if (title) select = { r: title, label: `T · ${W.heading}`, o: 1 };
         if (s >= S4.sizeType && s < S4.grow[1]) key = "text";
         active = "title";
       } else pos = move(mid(size), park, within(S4.leave)(s));
@@ -472,10 +524,10 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       }
       events = [
         { t: S4.text[0], row: { id: "text", kind: "text", name: "Text" } },
-        { t: S4.shot[0], row: { id: "shot", kind: "image", name: "Vizuál" } },
-        { t: S4.client[0], row: { id: "client", kind: "bar", name: "Klient" } },
-        { t: S4.meClick, row: { id: "me", kind: "bar", name: "Já" } },
-        { t: S4.titleClick, row: { id: "title", kind: "text", name: "Nadpis vizuálu" } },
+        { t: S4.shot[0], row: { id: "shot", kind: "image", name: W.visual } },
+        { t: S4.client[0], row: { id: "client", kind: "bar", name: W.client } },
+        { t: S4.meClick, row: { id: "me", kind: "bar", name: W.me } },
+        { t: S4.titleClick, row: { id: "title", kind: "text", name: W.visualHeading } },
       ];
     } else if (k === 5) {
       const text = rectOf("s5-text");
@@ -503,7 +555,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         else {
           pos = edgeGrab(portrait);
           press = s < S5.portraitDrag[1] ? 1 : 0;
-          if (portrait) select = { r: portrait, label: "Na výšku", o: 1, size: "1080 × 1350" };
+          if (portrait) select = { r: portrait, label: W.portrait, o: 1, size: "1080 × 1350" };
         }
         active = "portrait";
       } else if (s < S5.captions[0][0]) {
@@ -512,7 +564,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
           portrait,
           square,
           S5.square,
-          { source: "Na výšku", copy: "Na výšku kopie", done: "Čtverec" },
+          { source: W.portrait, copy: `${W.portrait} ${W.copy}`, done: W.square },
           bottomMid,
           grabOf(portrait),
           `1080 × ${squareH}`,
@@ -541,10 +593,10 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       events = [
         { t: S5.textClick, row: { id: "text", kind: "text", name: "Text" } },
         { t: S5.story[0], row: { id: "story", kind: "image", name: `Story ${STORY.width} × ${storyH}` } },
-        { t: S5.portraitDrag[0], row: { id: "portrait", kind: "image", name: "Na výšku 1080 × 1350" } },
+        { t: S5.portraitDrag[0], row: { id: "portrait", kind: "image", name: `${W.portrait} 1080 × 1350` } },
         {
           t: S5.square.drag[0],
-          row: { id: "square", kind: "image", name: s < S5.square.resize[1] ? "Na výšku kopie" : "Čtverec 1080 × 1080" },
+          row: { id: "square", kind: "image", name: s < S5.square.resize[1] ? `${W.portrait} ${W.copy}` : `${W.square} 1080 × 1080` },
         },
       ];
     } else if (k === 6) {
@@ -575,10 +627,10 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         active = "slide";
       } else if (s < S6.toSlideTitle[0]) {
         pos = br;
-        if (slide) select = { r: slide, label: "Prezentace 16:9", o: 1 };
+        if (slide) select = { r: slide, label: `${W.slide} 16:9`, o: 1 };
         active = "slide";
       } else if (s < S6.toLogo[0]) {
-        typeAt(slideTitle, { toText: S6.toSlideTitle, textClick: S6.slideTitleClick }, br, "Nadpis snímku");
+        typeAt(slideTitle, { toText: S6.toSlideTitle, textClick: S6.slideTitleClick }, br, W.slideHeading);
         active = "slide";
       } else if (s < S6.toChip[0]) {
         pos = move(textPt(slideTitle), mid(logo), within(S6.toLogo)(s));
@@ -590,7 +642,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         pos = move(mid(logo), mid(chip(0)), within(S6.toChip)(s));
         press = click(s, S6.chipClick, 0.008);
         const r = chip(0);
-        if (r && s >= S6.chipClick) select = { r, label: "Barva", o: 1 };
+        if (r && s >= S6.chipClick) select = { r, label: W.color, o: 1 };
         active = "chip-0";
       } else if (lastChip >= 1 && s < chipDup(lastChip).b) {
         // Další barvy: duplikáty (Ctrl/⌘ + D) z předchozí na své místo.
@@ -602,7 +654,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
         const dragging = s < d.drop;
         press = dragging ? 1 : 0;
         duplicate = dragging ? within([d.a, d.a + 0.005])(s) : 0;
-        if (r) select = { r, label: dragging ? "Barva kopie" : "Barva", o: 1 };
+        if (r) select = { r, label: dragging ? `${W.color} ${W.copy}` : W.color, o: 1 };
         if (dragging) key = "duplicate";
         active = `chip-${i}`;
       } else if (s < S6.leave[0]) {
@@ -611,12 +663,12 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       events = [
         { t: S6.textClick, row: { id: "text", kind: "text", name: "Text" } },
         { t: S6.bannerClick, row: { id: "banner", kind: "image", name: "Banner" } },
-        { t: S6.toSlide[1], row: { id: "slide", kind: "frame", name: "Prezentace 16:9" } },
-        { t: S6.brand[0], row: { id: "brand", kind: "frame", name: "Identita značky" } },
-        { t: S6.chipClick, row: { id: "chip-0", kind: "pill", name: "Barva" } },
+        { t: S6.toSlide[1], row: { id: "slide", kind: "frame", name: `${W.slide} 16:9` } },
+        { t: S6.brand[0], row: { id: "brand", kind: "frame", name: W.brand } },
+        { t: S6.chipClick, row: { id: "chip-0", kind: "pill", name: W.color } },
         ...Array.from({ length: lastChip }, (_, n) => {
           const d = chipDup(n + 1);
-          return { t: d.a, row: { id: `chip-${n + 1}`, kind: "pill" as const, name: s < d.drop ? "Barva kopie" : "Barva" } };
+          return { t: d.a, row: { id: `chip-${n + 1}`, kind: "pill" as const, name: s < d.drop ? `${W.color} ${W.copy}` : W.color } };
         }),
       ];
     }

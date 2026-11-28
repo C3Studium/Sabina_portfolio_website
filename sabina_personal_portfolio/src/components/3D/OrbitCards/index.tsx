@@ -37,6 +37,7 @@ import {
 } from "./engine";
 import styles from "./styles.module.scss";
 import { SNOW_RGB } from "@/lib/palette";
+import { useT } from "@/lib/i18n";
 
 export type { OrbitCardsItem } from "./engine";
 
@@ -277,7 +278,7 @@ export const OrbitCards = forwardRef<OrbitCardsHandle, OrbitCardsProps>(
       backgroundColor = "transparent",
       paused = false,
       dpr = 2,
-      ariaLabel = "Ukázky prací. Najetím kartu zaostříte, kliknutím ji přivedete dopředu, tažením nebo šipkami posouváte řadu.",
+      ariaLabel: ariaLabelProp,
       onFocusChange,
       onSelect,
       className,
@@ -285,6 +286,13 @@ export const OrbitCards = forwardRef<OrbitCardsHandle, OrbitCardsProps>(
     },
     ref,
   ) {
+    const t = useT();
+    const ariaLabel =
+      ariaLabelProp ??
+      t({
+        cs: "Ukázky prací. Najetím kartu zaostříte, kliknutím ji přivedete dopředu, tažením nebo šipkami posouváte řadu.",
+        en: "Work samples. Hover to focus a card, click to bring it forward, drag or use the arrow keys to move the row.",
+      });
     const rootRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
     const captionRef = useRef<HTMLDivElement>(null);
@@ -511,7 +519,7 @@ export const OrbitCards = forwardRef<OrbitCardsHandle, OrbitCardsProps>(
                         onPointerDown={keepInPanel}
                         onClick={keepInPanel}
                       >
-                        <span>{hovered.cta ?? "Zjistit víc"}</span>
+                        <span>{hovered.cta ?? t({ cs: "Zjistit víc", en: "Learn more" })}</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                           <path d="M5 12h13M12 5.5 18.5 12 12 18.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>

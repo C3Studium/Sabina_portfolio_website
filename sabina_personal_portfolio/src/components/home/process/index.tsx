@@ -51,6 +51,7 @@ import {
 import { PROCESS, PROCESS_PINNED } from "@/components/home/designer-timeline";
 import { editableDoc, editableIn } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import type { ProcessDetail, ProcessStep } from "@/lib/site/home";
 import Lines, { hasLines, picture, text, type MarkedLine } from "../lines";
 import styles from "./styles.module.scss";
@@ -563,6 +564,7 @@ function Swatch({
   className?: string;
   fillClassName?: string;
 }) {
+  const t = useT();
   const dup = index > 0 ? dupOf(index) : null;
   const x = useTransform(progress, (s) =>
     dup ? cvw(-(1 - ease(within([dup.a, dup.drop])(s))) * pitch) : "0vw",
@@ -580,7 +582,7 @@ function Swatch({
   }
   return (
     <motion.li ref={ref} className={className} style={{ x, opacity: on }}>
-      {dup ? null : <BuildFrame progress={progress} from={a} to={b} tag="Barva" />}
+      {dup ? null : <BuildFrame progress={progress} from={a} to={b} tag={t({ cs: "Barva", en: "Color" })} />}
       <motion.span
         className={fillClassName}
         style={dup ? { background: color } : { background: color, maskImage: fill, WebkitMaskImage: fill }}
@@ -775,6 +777,7 @@ function ExportMail({
   buttonRef: (node: HTMLElement | null) => void;
   sendRef: (node: HTMLElement | null) => void;
 }) {
+  const t = useT();
   const mailIn = useTransform(progress, (s) => ease(within(S5.mail)(s)));
   const fly = useTransform(progress, (s) => ease(within(S5.fly)(s)));
   const opacity = useTransform([mailIn, fly] as const, ([a, f]: number[]) => a * (1 - f));
@@ -790,7 +793,7 @@ function ExportMail({
   return (
     <>
       <div className={styles.exportSlot}>
-        {still ? null : <BuildFrame progress={progress} from={S5.exportIn[0]} to={S5.exportIn[1]} tag="Tlačítko" size />}
+        {still ? null : <BuildFrame progress={progress} from={S5.exportIn[0]} to={S5.exportIn[1]} tag={t({ cs: "Tlačítko", en: "Button" })} size />}
       <motion.div
         ref={buttonRef}
         className={styles.exportButton}
@@ -801,19 +804,19 @@ function ExportMail({
           <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className={styles.exportLabels}>
-          <motion.span style={still ? undefined : { opacity: label }}>Exportovat</motion.span>
-          <motion.span style={{ opacity: still ? 0 : sent }}>Odesláno ✓</motion.span>
+          <motion.span style={still ? undefined : { opacity: label }}>{t({ cs: "Exportovat", en: "Export" })}</motion.span>
+          <motion.span style={{ opacity: still ? 0 : sent }}>{t({ cs: "Odesláno", en: "Sent" })} ✓</motion.span>
         </span>
       </motion.div>
       </div>
       {still ? null : (
         <motion.div className={styles.mailCard} style={{ opacity, scale, x, y, rotate }} aria-hidden="true">
-          <span className={styles.mailTitle}>Nový e-mail</span>
+          <span className={styles.mailTitle}>{t({ cs: "Nový e-mail", en: "New email" })}</span>
           <span className={styles.mailRow}>
-            <span>Komu</span> klient@jordan.cz
+            <span>{t({ cs: "Komu", en: "To" })}</span> {t({ cs: "klient@jordan.cz", en: "client@jordan.cz" })}
           </span>
           <span className={styles.mailRow}>
-            <span>Předmět</span> Finální podklady
+            <span>{t({ cs: "Předmět", en: "Subject" })}</span> {t({ cs: "Finální podklady", en: "Final files" })}
           </span>
           <ul className={styles.mailFiles}>
             {files.map((name) => (
@@ -821,7 +824,7 @@ function ExportMail({
             ))}
           </ul>
           <span ref={sendRef} className={styles.mailSend}>
-            Odeslat
+            {t({ cs: "Odeslat", en: "Send" })}
           </span>
         </motion.div>
       )}
@@ -906,6 +909,7 @@ function StepNav({
   active: number;
   onSelect: (tile: number) => void;
 }) {
+  const t = useT();
   // Šipky jdou po zastávkách, ne po dlaždicích — mezi 6 a CTA je dlaždice
   // výzvy bez vlastního tlačítka.
   useEffect(() => {
@@ -923,7 +927,7 @@ function StepNav({
   }, [active, onSelect, stops]);
 
   return (
-    <nav className={styles.stepNav} aria-label="Kroky spolupráce">
+    <nav className={styles.stepNav} aria-label={t({ cs: "Kroky spolupráce", en: "Collaboration steps" })}>
       {stops.map((stop) => {
         const current = stop.tile === active;
         return (
@@ -968,6 +972,7 @@ export default function Process({
    *  svého úseku (nástup) a jestli má stát hotové. */
   cta?: ((progress: MotionValue<number>, still: boolean) => ReactNode) | null;
 }) {
+  const t = useT();
   const containerRef = useRef<HTMLElement>(null);
   const lineRef = useRef<DollyLineHandle>(null);
   const edit = editableIn(copy?.docId ?? null);
@@ -1260,7 +1265,7 @@ export default function Process({
       className={popup ? `${styles.container} ${styles.containerPopup}` : styles.container}
       id={popup ? undefined : "proces"}
       data-cursor="user"
-      data-scroll-label="Proces"
+      data-scroll-label={t({ cs: "Proces", en: "Process" })}
     >
       {/* Odkaz „Spolupráce" v menu: místo ve scrollu, kde dorazí CTA. Pro
           posuvník stránky je to samostatná sekce (CTA je jen animačně
@@ -1269,7 +1274,7 @@ export default function Process({
         <span
           id="spoluprace"
           data-scroll-section=""
-          data-scroll-label="Spolupráce"
+          data-scroll-label={t({ cs: "Spolupráce", en: "Collaboration" })}
           className={styles.ctaAnchor}
           style={{ top: cvh(PROCESS.dollyEnd * PROCESS_PINNED) }}
           aria-hidden="true"
@@ -1341,7 +1346,7 @@ export default function Process({
                       </span>
                     ))
                   ) : (
-                    <TypeText segments={headlineSegments} placeholder="Nadpis" play={typed.headline} onDone={markTyped("p-headline")} />
+                    <TypeText segments={headlineSegments} placeholder={t({ cs: "Nadpis", en: "Heading" })} play={typed.headline} onDone={markTyped("p-headline")} />
                   )}
                 </h2>
                 <p ref={leadRef} className={styles.leadText} {...edit("body")}>
@@ -1414,17 +1419,17 @@ export default function Process({
                   progress={sp1}
                   draw={S1.draw}
                   reveal={S1.cardIn}
-                  label="Zadání grafiky"
+                  label={t({ cs: "Zadání grafiky", en: "Design brief" })}
                   still={still}
                   className={styles.briefSlot}
                   bodyClassName={styles.briefCard}
                 >
                   <p ref={stepRef("s1-title")} className={styles.briefTitle}>
                     {still ? (
-                      "Zadání grafiky"
+                      t({ cs: "Zadání grafiky", en: "Design brief" })
                     ) : (
                       <TypeText
-                        segments={[{ text: "Zadání grafiky" }]}
+                        segments={[{ text: t({ cs: "Zadání grafiky", en: "Design brief" }) }]}
                         placeholder=""
                         play={designer.typed.brief > 0}
                         typeSpeed={30}
@@ -1522,7 +1527,7 @@ export default function Process({
                   <Block
                     progress={sp2}
                     at={S2.type}
-                    tag="Typografie"
+                    tag={t({ cs: "Typografie", en: "Typography" })}
                     still={still}
                     className={styles.typeCardSlot}
                     bodyClassName={styles.typeCard}
@@ -1676,7 +1681,7 @@ export default function Process({
                   ref={stepRef("s4-shot")}
                   progress={sp4}
                   at={S4.shot}
-                  tag="Vizuál"
+                  tag={t({ cs: "Vizuál", en: "Visual" })}
                   still={still}
                   className={`${styles.shot} ${styles.shotTune}`}
                   bodyClassName={styles.shotBody}
@@ -1846,7 +1851,7 @@ export default function Process({
                   progress={sp6}
                   draw={S6.draw}
                   reveal={S6.slideIn}
-                  label="Prezentace"
+                  label={t({ cs: "Prezentace", en: "Presentation" })}
                   still={still}
                   className={styles.moreSlideSlot}
                   bodyClassName={styles.moreSlide}
@@ -1860,7 +1865,7 @@ export default function Process({
                     ) : (
                       <TypeText
                         segments={[{ text: slideTitle.value }]}
-                        placeholder="Nadpis"
+                        placeholder={t({ cs: "Nadpis", en: "Heading" })}
                         play={designer.typed.slide}
                         typeSpeed={40}
                         onDone={designer.doneFor("slide")}
@@ -1871,7 +1876,7 @@ export default function Process({
                   <Block
                     progress={sp6}
                     at={S6.slideImage}
-                    tag="Fotka"
+                    tag={t({ cs: "Fotka", en: "Photo" })}
                     still={still}
                     className={styles.slideImageSlot}
                     bodyClassName={styles.slideImage}
@@ -1902,7 +1907,7 @@ export default function Process({
                 <Block
                   progress={sp6}
                   at={S6.brand}
-                  tag="Identita značky"
+                  tag={t({ cs: "Identita značky", en: "Brand identity" })}
                   still={still}
                   className={styles.moreBrandSlot}
                   bodyClassName={styles.moreBrand}
@@ -1978,7 +1983,7 @@ export default function Process({
                       progress={sp7}
                       from={CALLOUT.lines[i][0]}
                       to={CALLOUT.lines[i][1]}
-                      tag={i === 0 ? "T · Výzva" : undefined}
+                      tag={i === 0 ? t({ cs: "T · Výzva", en: "T · Call to action" }) : undefined}
                       className={styles.headlineRow}
                     >
                       <Lines lines={[row]} markClass={styles.accent} trailClass={styles.dot} />
@@ -2007,11 +2012,11 @@ export default function Process({
         {popup ? (
           <StepNav
             stops={[
-              { tile: 0, number: "0", title: "Úvod" },
+              { tile: 0, number: "0", title: t({ cs: "Úvod", en: "Intro" }) },
               ...steps.map((step, index) => ({ tile: index + 1, number: String(index + 1), title: step.title })),
               { tile: 6, number: "6", title: more.title },
               // 7: CTA na konci (dlaždice 8 — za výzvou), jen když ho okno dostalo.
-              ...(cta ? [{ tile: 8, number: "7", title: "Spolupráce" }] : []),
+              ...(cta ? [{ tile: 8, number: "7", title: t({ cs: "Spolupráce", en: "Collaboration" }) }] : []),
             ]}
             active={stop}
             onSelect={flyTo}
@@ -2035,7 +2040,7 @@ export default function Process({
         x={designer.textPanel.x}
         y={designer.textPanel.y}
         // NDA: žádný název písma klienta — v poli jen obecný popisek.
-        font="Písmo nadpisu"
+        font={t({ cs: "Písmo nadpisu", en: "Heading font" })}
         weight="Bold"
         size={FONT_SIZE}
         focused={designer.typed.sizeFocus}

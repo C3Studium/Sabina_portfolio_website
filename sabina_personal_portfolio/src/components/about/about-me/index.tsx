@@ -12,6 +12,7 @@ import IntroBanners from "@/motion/intro/IntroBanners";
 import SketchReveal from "@/components/common/sketch-reveal";
 import { lerp, PORTRAIT_TABLET, useLandscapeFluid, useMedia } from "@/lib/fluid";
 import { BuildCard, CardBadge, CardScramble, CardSketch, CardType, ShuffleTags } from "./cards";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 /* ------------------------------------------------------------ tvar obsahu -- */
@@ -380,6 +381,7 @@ function Panel({
  * projectBanners); prázdné / chybí = záloha z kódu (web bez databáze).
  */
 export default function AboutMe({ content = null, banners: projectBanners = null }: { content?: AboutContent | null; banners?: string[] | null }) {
+  const t = useT();
   const me = content?.me;
   const lead = content?.lead;
   const highlights = content?.highlights;
@@ -451,11 +453,11 @@ export default function AboutMe({ content = null, banners: projectBanners = null
         </span>
         <span className={styles.railLine} style={{ "--i": 3 } as CSSProperties} aria-hidden="true" />
         <span className={styles.railLabel} style={{ "--i": 4 } as CSSProperties} {...editMe("items.0.label")}>
-          {pick(me?.rail?.[0]?.label, "O mně")}
+          {pick(me?.rail?.[0]?.label, t({ cs: "O mně", en: "About me" }))}
         </span>
         <span className={styles.railLine} style={{ "--i": 5 } as CSSProperties} aria-hidden="true" />
         <span className={styles.railLabel} style={{ "--i": 6 } as CSSProperties} {...editMe("items.1.label")}>
-          {pick(me?.rail?.[1]?.label, "Objevujte posunutím")}
+          {pick(me?.rail?.[1]?.label, t({ cs: "Objevujte posunutím", en: "Scroll to explore" }))}
         </span>
         <span className={styles.railLine} style={{ "--i": 7 } as CSSProperties} aria-hidden="true" />
         <span className={styles.railDot} style={{ "--i": 8 } as CSSProperties} aria-hidden="true" />

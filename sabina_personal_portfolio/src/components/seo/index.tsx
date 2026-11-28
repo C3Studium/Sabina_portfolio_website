@@ -10,6 +10,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import { pick, visiblePath, type Lang } from "@/lib/i18n";
 import { SeoHead, SiteIcons, envSiteUrl } from "@c3studium/valecms/seo";
 import type { PageSeo, SiteSeo } from "@c3studium/valecms/server/site";
 import { SEO_FALLBACK } from "@/lib/seo";
@@ -40,7 +41,8 @@ type SeoProps = {
 export default function Seo({ title = null, description = "", image = null, page = null, type = "website", noindex = false, jsonLd = null }: SeoProps) {
   const site = useSiteSeo();
   const { asPath } = useRouter();
-  const path = asPath.split(/[?#]/)[0] || "/";
+  // Bez skryté složky jazyka (pages/[lang]) — viz visiblePath.
+  const path = visiblePath(asPath);
   const img = image ? { src: image.src, width: image.width ?? null, height: image.height ?? null, alt: image.alt ?? "" } : null;
   return <SeoHead site={site} title={title} description={description} image={img} page={page} path={path} type={type} noindex={noindex} jsonLd={jsonLd} />;
 }
@@ -61,7 +63,7 @@ export function SiteHead() {
 }
 
 /** Osoba pro vyhledávače (úvodní stránka). */
-export const personJsonLd = (site: SiteSeo) => {
+export const personJsonLd = (site: SiteSeo, lang: Lang = "cs") => {
   const base = siteUrl();
   return {
     "@context": "https://schema.org",
@@ -70,6 +72,9 @@ export const personJsonLd = (site: SiteSeo) => {
     jobTitle: site.tagline,
     description: site.description,
     ...(base ? { url: base, ...(site.shareImage ? { image: /^https?:/.test(site.shareImage.src) ? site.shareImage.src : base + site.shareImage.src } : {}) } : {}),
-    knowsAbout: ["Grafický design", "Reklamní bannery", "Online kampaně", "Vizuální komunikace"],
+    knowsAbout: pick(lang, {
+      cs: ["Grafický design", "Reklamní bannery", "Online kampaně", "Vizuální komunikace"],
+      en: ["Graphic design", "Advertising banners", "Online campaigns", "Visual communication"],
+    }),
   };
 };

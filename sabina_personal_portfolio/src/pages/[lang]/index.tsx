@@ -23,6 +23,7 @@ import Process, { type ProcessCopy } from "@/components/home/process";
 import Cta, { type CtaCopy } from "@/components/home/cta";
 import HomeStacked from "@/components/home/stacked";
 import { useStacked } from "@/lib/fluid";
+import { pick, useLang } from "@/lib/i18n";
 
 // ISR: texty se mění párkrát do měsíce a `revalidate` je to, čím se publikace
 // ze Studia dostane na web bez deploye.
@@ -57,6 +58,9 @@ type HomeProps = {
  * `globals` sem patří vždy — hlavička, patička a kontaktní modál se kreslí
  * pod každou routou, `_app` si je bere z pageProps (viz src/lib/site/globals.ts).
  */
+// Kopie stránky pro každý jazyk webu (pages/[lang], src/proxy.ts).
+export { languagePaths as getStaticPaths } from "@/lib/site/language";
+
 export async function getStaticProps(context: GetStaticPropsContext) {
   registerHomeSources();
   const view = viewFrom(context);
@@ -73,13 +77,17 @@ export async function getStaticProps(context: GetStaticPropsContext) {
 
 export default function HomePage({ content, globals }: HomeProps) {
   const stacked = useStacked();
+  const lang = useLang();
   return (
     <>
       <Seo
         title={null}
-        description="Grafika pro lepší výsledky. Grafická designérka Sabina Hudrmentová — reklamní bannery, kampaně a vizuály pro e-shopy, které zaujmou a prodávají."
+        description={pick(lang, {
+          cs: "Grafika pro lepší výsledky. Grafická designérka Sabina Hudrmentová — reklamní bannery, kampaně a vizuály pro e-shopy, které zaujmou a prodávají.",
+          en: "Design for better results. Graphic designer Sabina Hudrmentová — ad banners, campaigns and visuals for online stores that grab attention and sell.",
+        })}
         type="profile"
-        jsonLd={personJsonLd(globals?.seo ?? SEO_FALLBACK)}
+        jsonLd={personJsonLd(globals?.seo ?? SEO_FALLBACK, lang)}
       />
       <main>
         {/* Telefon (na výšku i na šířku): zjednodušená verze bez scén řízených

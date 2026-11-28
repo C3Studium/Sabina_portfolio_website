@@ -11,6 +11,7 @@ import { mediaUrl } from "@/lib/media";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useTransform, type MotionValue } from "framer-motion";
 import type { Shortcut } from "./choreography";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const subscribeNothing = () => () => {};
@@ -118,9 +119,10 @@ export function ToolPanels({
  * zvýrazněná, smazané odjedou. `rows` je pořadí vzniku.
  */
 function LayersPanel({ rows, active }: { rows: LayerRow[]; active: string | null }) {
+  const t = useT();
   return (
     <div className={styles.layersPanel}>
-      <span className={styles.layersTitle}>Vrstvy</span>
+      <span className={styles.layersTitle}>{t({ cs: "Vrstvy", en: "Layers" })}</span>
       <ul className={styles.layersList}>
         <AnimatePresence initial={false}>
           {[...rows].reverse().map((row) => (
@@ -157,13 +159,14 @@ const useMac = () => useSyncExternalStore(subscribeNothing2, readMac, () => fals
  */
 function ShortcutToast({ active }: { active: Shortcut }) {
   const mac = useMac();
+  const t = useT();
   const mod = mac ? "⌘" : "Ctrl";
   const list: Record<Exclude<Shortcut, null>, { label: string; keys: string[] }> = {
-    duplicate: { label: "Duplikovat", keys: [mod, "D"] },
-    delete: { label: "Smazat", keys: [mac ? "⌫" : "Delete"] },
-    select: { label: "Vybrat víc", keys: ["Shift", "tah"] },
-    text: { label: "Psát text", keys: ["T"] },
-    send: { label: "Odeslat", keys: [mod, "Enter"] },
+    duplicate: { label: t({ cs: "Duplikovat", en: "Duplicate" }), keys: [mod, "D"] },
+    delete: { label: t({ cs: "Smazat", en: "Delete" }), keys: [mac ? "⌫" : "Delete"] },
+    select: { label: t({ cs: "Vybrat víc", en: "Select multiple" }), keys: ["Shift", t({ cs: "tah", en: "drag" })] },
+    text: { label: t({ cs: "Psát text", en: "Type text" }), keys: ["T"] },
+    send: { label: t({ cs: "Odeslat", en: "Send" }), keys: [mod, "Enter"] },
   };
   const current = active ? list[active] : null;
   return (
@@ -210,6 +213,7 @@ export function ContextMenu({
   hot: MotionValue<number>;
 }) {
   const mac = useMac();
+  const t = useT();
   const mod = mac ? "⌘" : "Ctrl";
   const scale = useTransform(opacity, [0, 1], [0.94, 1]);
   // Na zeleném zvýraznění uhlový text, jinak zelený (palette: uhlová jen
@@ -220,21 +224,21 @@ export function ContextMenu({
     <Portal>
       <motion.div className={styles.contextMenu} style={{ x, y, opacity, scale }} aria-hidden="true">
         <span className={styles.contextItem}>
-          <span>Kopírovat</span>
+          <span>{t({ cs: "Kopírovat", en: "Copy" })}</span>
           <span className={styles.contextKeys}>{mod} C</span>
         </span>
         <span className={styles.contextItem}>
-          <span>Duplikovat</span>
+          <span>{t({ cs: "Duplikovat", en: "Duplicate" })}</span>
           <span className={styles.contextKeys}>{mod} D</span>
         </span>
         <span className={styles.contextItem}>
-          <span>Seskupit</span>
+          <span>{t({ cs: "Seskupit", en: "Group" })}</span>
           <span className={styles.contextKeys}>{mod} G</span>
         </span>
         <span className={styles.contextRule} />
         <span className={styles.contextItem} data-danger="" data-context-delete="">
           <motion.span className={styles.contextHot} style={{ opacity: hot }} />
-          <motion.span style={{ color: hotColor }}>Smazat</motion.span>
+          <motion.span style={{ color: hotColor }}>{t({ cs: "Smazat", en: "Delete" })}</motion.span>
           <motion.span className={styles.contextKeys} style={{ color: hotKeys }}>
             {mac ? "⌫" : "Delete"}
           </motion.span>

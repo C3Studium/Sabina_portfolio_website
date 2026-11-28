@@ -19,6 +19,7 @@ import { createBanners, type BannerSource } from "./banners";
 import { loadLayers } from "./layered";
 import { BANNERS, BANNERS_END } from "./timeline";
 import { ACCENT, SNOW_RGB } from "@/lib/palette";
+import { useLang } from "@/lib/i18n";
 
 /* ---------- Nastavení ---------- */
 
@@ -86,6 +87,7 @@ export default function IntroBanners({ sources, area, show, delay = 0, still = f
   const bannersRef = useRef<ReturnType<typeof createBanners>>(null);
   const firstRef = useRef(true);
   const clock = useMotionValue(0);
+  const lang = useLang();
   const key = sources.join("\n");
   // Pořadí bannerů pro tuhle návštěvu (náhodně, jednou) a kolo smyčky.
   const [order] = useState(() => shuffled(sources));
@@ -104,7 +106,7 @@ export default function IntroBanners({ sources, area, show, delay = 0, still = f
     const el = area.current;
     if (!canvas || !el || !pairKey) return;
     const pair = pairKey.split("\n").map((src) => ({ src, url: optimized(src) }));
-    const banners = createBanners(canvas, el, pair, LOOK, { fieldLeft, baseline, scale, across });
+    const banners = createBanners(canvas, el, pair, LOOK, { fieldLeft, baseline, scale, across, lang });
     bannersRef.current = banners;
     let cancelled = false;
     banners?.whenReady.then(() => {
@@ -115,7 +117,7 @@ export default function IntroBanners({ sources, area, show, delay = 0, still = f
       banners?.destroy();
       bannersRef.current = null;
     };
-  }, [pairKey, area, round, fieldLeft, baseline, scale, across]);
+  }, [pairKey, area, round, fieldLeft, baseline, scale, across, lang]);
 
   useMotionValueEvent(clock, "change", (t) => bannersRef.current?.draw(t));
 

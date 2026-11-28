@@ -6,6 +6,7 @@ import { getGlobalCopy, type GlobalCopy } from "@/lib/site/globals";
 // Import odsud zároveň registruje čtečku typu `project` (registerSources při
 // načtení modulu) — musí proběhnout dřív, než `getPageContent` sáhne po `sources`.
 import { viewFrom, type Project } from "@/lib/site/projects";
+import { useT } from "@/lib/i18n";
 
 // Publikace přegeneruje stránku sama (revalidate.js); tohle je jen síť pro
 // případ, že by se to nepovedlo.
@@ -28,6 +29,9 @@ type Props = {
  * nemá, dostane tedy statickou stránku bez id dokumentů. Nic tady nemůže selhat:
  * každé čtení uvnitř odpoví prázdnem a komponenty pak ukážou FALLBACK z kódu.
  */
+// Kopie stránky pro každý jazyk webu (pages/[lang], src/proxy.ts).
+export { languagePaths as getStaticPaths } from "@/lib/site/language";
+
 export const getStaticProps: GetStaticProps<Props> = async (context) => {
   const view = viewFrom(context);
 
@@ -43,9 +47,16 @@ export const getStaticProps: GetStaticProps<Props> = async (context) => {
 };
 
 export default function ProjectsPage({ content }: Props) {
+  const t = useT();
   return (
     <>
-      <Seo title="Projekty" description="Výběr kampaní, reklamních bannerů a vizuálů od grafické designérky Sabiny Hudrmentové — Věcičky, Vlněné zboží, VIKIO, Jordan a další." />
+      <Seo
+        title={t({ cs: "Projekty", en: "Projects" })}
+        description={t({
+          cs: "Výběr kampaní, reklamních bannerů a vizuálů od grafické designérky Sabiny Hudrmentové — Věcičky, Vlněné zboží, VIKIO, Jordan a další.",
+          en: "A selection of campaigns, ad banners and visuals by graphic designer Sabina Hudrmentová — Věcičky, Vlněné zboží, VIKIO, Jordan and more.",
+        })}
+      />
       <main>
         <HeroList
           copy={content?.intro ?? null}

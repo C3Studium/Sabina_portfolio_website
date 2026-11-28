@@ -17,6 +17,11 @@ import { legalPages } from './cms/legal.ts'
 
 export default defineSite({
     pages: [homepage, aboutPage, projectsPage, ...projectPages, ...legalPages],
+    // Dva jazyky (valecms 2.0.0-beta.20, docs/I18N.md §8a): stránky leží ve
+    // skryté složce pages/[lang], jazyk vybírá src/proxy.ts podle cookie
+    // (TENTÝŽ seznam) a návštěvník ho volí v otázce po úvodu nebo v přepínači.
+    // Zapnout / vypnout jde ve Studiu → Nastavení → Jazyky webu.
+    languages: ['cs', 'en'],
     globals,
     surfaces,
     // Study Cases ve Studiu (valecms 2.0): karty se snímkem stránky projektu

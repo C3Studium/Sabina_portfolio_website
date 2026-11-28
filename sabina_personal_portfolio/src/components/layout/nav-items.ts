@@ -7,12 +7,12 @@ import type { SectionKey } from "./section-popup/open";
 // `popup`: odkaz neskočí na místo, ale otevře sekci úvodní stránky jako
 // samostatné okno (layout/section-popup). `href` zůstává jako záloha bez
 // JavaScriptu a pro otevření v nové kartě.
-export const NAV_ITEMS: { label: string; href: string; popup?: SectionKey }[] = [
-  { label: "Portfolio", href: "/projects" },
-  { label: "Reference", href: "/#spoluprace", popup: "references" },
-  { label: "O mně", href: "/about" },
-  { label: "Služby", href: "/#sluzby", popup: "services" },
-  { label: "Spolupráce", href: "/#proces", popup: "process" },
+export const NAV_ITEMS: { label: string; en: string; href: string; popup?: SectionKey }[] = [
+  { label: "Portfolio", en: "Portfolio", href: "/projects" },
+  { label: "Reference", en: "Testimonials", href: "/#spoluprace", popup: "references" },
+  { label: "O mně", en: "About me", href: "/about" },
+  { label: "Služby", en: "Services", href: "/#sluzby", popup: "services" },
+  { label: "Spolupráce", en: "Collaboration", href: "/#proces", popup: "process" },
 ];
 
 /**

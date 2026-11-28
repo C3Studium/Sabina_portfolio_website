@@ -292,6 +292,11 @@ $height: max(40vh, 21rem);
   padding-top: 3vh;
 }
 
+// Přepínač jazyka ve spodním pruhu — písmo jako copyright, barvu dědí.
+.lang {
+  font-size: clamp(0.7rem, 0.75vw, 1.2rem);
+}
+
 // Linka přes celou šířku s accentovou tečkou na obou koncích.
 .bottomRule {
   position: absolute;

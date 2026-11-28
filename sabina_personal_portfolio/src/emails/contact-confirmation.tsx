@@ -6,25 +6,28 @@
 
 import { Section, Text } from "@react-email/components";
 import { Button, Headline, Kicker, Lead, Note, Rows, SNOW_SOFT, Shell, siteUrl } from "./shell";
-import { CONFIRMATION, defaultsOf, fill, paragraphs, type MailTexts } from "./texts";
-import { firstName, type ContactPayload } from "./types";
+import { CONFIRMATION, CONFIRMATION_EN, HOW_CONFIRMATION, defaultsOf, fill, paragraphs, type MailTexts } from "./texts";
+import { channelKind, firstName, type ContactPayload } from "./types";
 
-const HOW: Record<string, string> = {
-  "Zavolejte mi": "zavolám vám",
-  "Napište e-mail": "napíšu vám e-mail",
-  "Zpráva na WhatsApp": "napíšu vám na WhatsApp",
+// Pevné popisky šablony v obou jazycích (texty ze Studia jsou jen česky).
+const LABELS = {
+  cs: { kicker: "Potvrzení", contact: "Kontakt", note: "Poznámka" },
+  en: { kicker: "Confirmation", contact: "Contact", note: "Note" },
 };
 
-export default function ContactConfirmation({ name, contact, channel, note, answers, texts }: ContactPayload & { texts?: MailTexts }) {
-  const t = { ...defaultsOf(CONFIRMATION.fields), ...texts };
-  const vars = { jméno: firstName(name), jak: HOW[channel] ?? "ozvu se vám" };
+export default function ContactConfirmation({ name, contact, channel, note, answers, texts, lang = "cs" }: ContactPayload & { texts?: MailTexts }) {
+  const en = lang === "en";
+  // Anglicky výchozí znění — přepisy ze Studia jsou česky (lib/mail/contact).
+  const t = en ? { ...CONFIRMATION_EN.texts } : { ...defaultsOf(CONFIRMATION.fields), ...texts };
+  const labels = LABELS[en ? "en" : "cs"];
+  const vars = { jméno: firstName(name), jak: HOW_CONFIRMATION[en ? "en" : "cs"][channelKind(channel)] };
   const headline = fill(t.headline, vars);
   const lead = paragraphs(fill(t.lead, vars));
   const noteLines = paragraphs(fill(t.note, vars));
   const footer = paragraphs(fill(t.footer, vars));
   return (
     <Shell preview={`${headline} ${fill(t.headlineRest, vars)}`.trim()}>
-      <Kicker no="01">Potvrzení</Kicker>
+      <Kicker no="01">{labels.kicker}</Kicker>
       <Headline accent={headline} rest={fill(t.headlineRest, vars)} />
       {lead.map((line, i) => (
         <Lead key={i}>{line}</Lead>
@@ -44,8 +47,8 @@ export default function ContactConfirmation({ name, contact, channel, note, answ
       <Rows
         rows={[
           ...answers.map((a) => ({ label: a.label, value: a.values.join(", ") || "—" })),
-          { label: "Kontakt", value: `${contact} · ${channel.toLowerCase()}` },
-          ...(note.trim() ? [{ label: "Poznámka", value: note.trim() }] : []),
+          { label: labels.contact, value: `${contact} · ${channel.toLowerCase()}` },
+          ...(note.trim() ? [{ label: labels.note, value: note.trim() }] : []),
         ]}
       />
 

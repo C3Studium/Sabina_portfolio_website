@@ -22,13 +22,15 @@ export type CookieCategory = {
     description: string
     /** Nezbytné se vypnout nedají — volba, která web rozbije, je volba předstíraná. */
     locked?: boolean
+    /** Anglické znění (`name`/`description` jsou česky). */
+    en?: { name: string; description: string }
 }
 
 export const COOKIE_CATEGORIES: CookieCategory[] = [
-    { id: 'necessary', name: 'Nezbytné', description: 'Nutné pro fungování webu', locked: true },
-    { id: 'functional', name: 'Funkční', description: 'Zapamatují si tvoje volby' },
-    { id: 'analytics', name: 'Analytické', description: 'Měření návštěvnosti' },
-    { id: 'marketing', name: 'Marketingové', description: 'Cílení reklamy' },
+    { id: 'necessary', name: 'Nezbytné', description: 'Nutné pro fungování webu', locked: true, en: { name: 'Necessary', description: 'Required for the site to work' } },
+    { id: 'functional', name: 'Funkční', description: 'Zapamatují si tvoje volby', en: { name: 'Functional', description: 'Remember your choices' } },
+    { id: 'analytics', name: 'Analytické', description: 'Měření návštěvnosti', en: { name: 'Analytics', description: 'Traffic measurement' } },
+    { id: 'marketing', name: 'Marketingové', description: 'Cílení reklamy', en: { name: 'Marketing', description: 'Ad targeting' } },
 ]
 
 const DEFAULTS = Object.fromEntries(COOKIE_CATEGORIES.map((c) => [c.id, Boolean(c.locked)]))

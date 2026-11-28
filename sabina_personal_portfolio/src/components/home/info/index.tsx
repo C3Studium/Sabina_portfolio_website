@@ -11,6 +11,7 @@ import { markTyped } from "@/components/home/typing";
 import Image from "next/image";
 import { editableDoc, editableIn } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import { usePerformance } from "@/providers/PerformanceProvider";
 import type { Service, StackItem, StatItem } from "@/lib/site/home";
 import Lines, {
@@ -85,8 +86,13 @@ const FALLBACK_SERVICES: Service[] = [
 // Karta služby: číslo, štítek a odkaz jsou pole jejího dokumentu; prázdné
 // = pořadí karty, „Co nabízím", „Zobrazit příklady".
 const cardNumber = (service: Service, index: number) => service.number?.trim() || String(index + 1).padStart(2, "0");
-const cardLabelOf = (service: Service) => service.label?.trim() || FALLBACK.cardLabel;
-const cardCtaOf = (service: Service) => service.cta?.trim() || FALLBACK.cardCta;
+// `t` (lib/i18n useT) dá zálohu v jazyce stránky — pole karty bývá prázdné,
+// takže „Co nabízím" je to, co návštěvník vidí.
+type Translate = (pair: { cs: string; en?: string }) => string;
+const cardLabelOf = (service: Service, t?: Translate) =>
+  service.label?.trim() || (t ? t({ cs: FALLBACK.cardLabel, en: "What I offer" }) : FALLBACK.cardLabel);
+const cardCtaOf = (service: Service, t?: Translate) =>
+  service.cta?.trim() || (t ? t({ cs: FALLBACK.cardCta, en: "See examples" }) : FALLBACK.cardCta);
 
 // Statistiky: vždy ČTYŘI dlaždice v mřížce 2 × 2 (přání klientky, na každém
 // zařízení) — bere se první čtveřice dokumentů podle pořadí ve Studiu.
@@ -168,6 +174,7 @@ export default function Info({
   popup = false,
 }: InfoProps) {
   const edit = editableIn(copy?.docId ?? null);
+  const t = useT();
 
   // Zvýraznění a řádky se řeší zvlášť: zvýraznění je deklarace POLE, platí
   // i pro zálohu — a záloha zvýrazněný úsek má. Bez něj by překryv četl
@@ -344,7 +351,7 @@ export default function Info({
       // statistiky, karty) a před mazáním — ze stejné choreografie.
       data-scroll-at={popup ? undefined : (flowFor(tools.length).rest[0] + 0.015).toFixed(3)}
       data-cursor="user"
-      data-scroll-label="Služby"
+      data-scroll-label={t({ cs: "Služby", en: "Services" })}
     >
     <div className={styles.info}>
       {/* Obsah drží 90vw uprostřed */}
@@ -432,7 +439,7 @@ export default function Info({
               ) : (
                 <>
                   <motion.span style={{ display: "block", opacity: exitLeft }}>
-                    <TypeText segments={headingSegments} placeholder="Nadpis" play={typing.heading} onDone={markTyped("heading")} />
+                    <TypeText segments={headingSegments} placeholder={t({ cs: "Nadpis", en: "Heading" })} play={typing.heading} onDone={markTyped("heading")} />
                   </motion.span>
                 </>
               )}
@@ -476,7 +483,7 @@ export default function Info({
         <div ref={cardsRef} className={styles.cardsBuild}>
         {still ? null : (
           <>
-            <DrawFrame draw={cardsDraw} marks={cardsMarks} fade={cardsFrameFade} label={cardLabelOf(primary)} pad={CARDS_PAD} />
+            <DrawFrame draw={cardsDraw} marks={cardsMarks} fade={cardsFrameFade} label={cardLabelOf(primary, t)} pad={CARDS_PAD} />
             <BuildGrid opacity={cardsGrid} />
           </>
         )}
@@ -490,14 +497,14 @@ export default function Info({
               <button
                 type="button"
                 className={`${styles.cardNavButton} ${styles.isBack}`}
-                aria-label="Předchozí služba"
+                aria-label={t({ cs: "Předchozí služba", en: "Previous service" })}
               >
                 <ArrowIcon />
               </button>
               <button
                 type="button"
                 className={styles.cardNavButton}
-                aria-label="Další služba"
+                aria-label={t({ cs: "Další služba", en: "Next service" })}
               >
                 <ArrowIcon />
               </button>
@@ -507,7 +514,7 @@ export default function Info({
               {cardNumber(primary, 0)}
             </span>
             <p className={styles.cardLabel} {...editPrimary("label")}>
-              {cardLabelOf(primary)}
+              {cardLabelOf(primary, t)}
             </p>
             <h3 className={styles.cardTitle} {...editPrimary("title")}>
               {cardTitle.length ? `${cardTitle.join(" ")} ` : null}
@@ -621,7 +628,7 @@ export default function Info({
                         </span>
                       ) : null}
                       <span className={styles.swapNumber}>{cardNumber(service, index)}</span>
-                      <p className={styles.cardLabel}>{cardLabelOf(service)}</p>
+                      <p className={styles.cardLabel}>{cardLabelOf(service, t)}</p>
                       <h3 className={styles.cardTitle}>
                         {words.length ? `${words.join(" ")} ` : null}
                         <span className={styles.accent}>{accent}</span>

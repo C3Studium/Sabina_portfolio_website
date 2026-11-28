@@ -45,6 +45,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     channel: text(body.channel, 60),
     note: typeof body.note === "string" ? body.note.trim().slice(0, LIMIT.note) : "",
     answers: answersOf(body.answers),
+    // Jazyk stránky (contact-modal/brief.tsx) — potvrzení klientovi v něm.
+    lang: body.lang === "en" ? "en" : "cs",
   };
   // Telefon i e-mail povinné, stejně jako volba, jak se ozvat.
   const contactOk = emailOf(email) !== null && phone.length >= 5 && payload.channel.length > 0;

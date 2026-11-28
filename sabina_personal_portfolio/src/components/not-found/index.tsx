@@ -13,6 +13,7 @@ import MeasureText from "@/components/common/measure-text";
 import IntroBanners from "@/motion/intro/IntroBanners";
 import { useGate } from "@/motion/LoadProvider";
 import { PORTRAIT_TABLET, useMedia } from "@/lib/fluid";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -40,9 +41,9 @@ const BANNERS = [
 ];
 
 const LINKS = [
-  { href: "/", label: "Úvod" },
-  { href: "/projects", label: "Portfolio" },
-  { href: "/about", label: "O mně" },
+  { href: "/", label: { cs: "Úvod", en: "Home" } },
+  { href: "/projects", label: { cs: "Portfolio", en: "Portfolio" } },
+  { href: "/about", label: { cs: "O mně", en: "About me" } },
 ];
 
 function Arrow() {
@@ -87,6 +88,7 @@ function Construct() {
 
 export default function NotFound({ banners = null }: { banners?: string[] | null }) {
   const sources = banners?.length ? banners : BANNERS;
+  const t = useT();
   const reduce = Boolean(useReducedMotion());
   const { go } = useGate();
   const tall = useMedia(PORTRAIT_TABLET);
@@ -129,7 +131,7 @@ export default function NotFound({ banners = null }: { banners?: string[] | null
       <div className={styles.inner}>
         <motion.p className={styles.eyebrow} {...rise(0.1)}>
           <span aria-hidden="true" />
-          Chyba 404 · stránka nenalezena
+          {t({ cs: "Chyba 404 · stránka nenalezena", en: "Error 404 · page not found" })}
         </motion.p>
         <motion.div {...rise(0.2)}>
           <MeasureText sweep={show}>
@@ -139,31 +141,31 @@ export default function NotFound({ banners = null }: { banners?: string[] | null
           </MeasureText>
         </motion.div>
         <motion.p className={styles.path} {...rise(0.3)}>
-          <span className={styles.pathLabel}>Adresa</span>
+          <span className={styles.pathLabel}>{t({ cs: "Adresa", en: "Address" })}</span>
           <code>{path || " "}</code>
-          <span className={styles.pathState}>neexistuje</span>
+          <span className={styles.pathState}>{t({ cs: "neexistuje", en: "doesn't exist" })}</span>
         </motion.p>
         <motion.p className={styles.lead} {...rise(0.4)}>
-          Tahle stránka se <strong>ztratila z plátna.</strong>
+          {t({ cs: "Tahle stránka se", en: "This page has" })} <strong>{t({ cs: "ztratila z plátna.", en: "fallen off the canvas." })}</strong>
           <br />
-          Možná se přesunula, nebo nikdy neexistovala.
+          {t({ cs: "Možná se přesunula, nebo nikdy neexistovala.", en: "Maybe it moved, or it never existed." })}
         </motion.p>
         <motion.div className={styles.actions} {...rise(0.55)}>
           <Link href="/" className={styles.primary}>
-            <span>Zpět na úvod</span>
+            <span>{t({ cs: "Zpět na úvod", en: "Back to home" })}</span>
             <span className={styles.disc}>
               <Arrow />
             </span>
           </Link>
           <Link href="/projects" className={styles.secondary}>
             <Grid />
-            <span>Prohlédnout projekty</span>
+            <span>{t({ cs: "Prohlédnout projekty", en: "Browse projects" })}</span>
           </Link>
         </motion.div>
-        <motion.nav className={styles.links} aria-label="Kam dál" {...rise(0.7)}>
+        <motion.nav className={styles.links} aria-label={t({ cs: "Kam dál", en: "Where next" })} {...rise(0.7)}>
           {LINKS.map((link) => (
             <Link key={link.href} href={link.href}>
-              {link.label}
+              {t(link.label)}
             </Link>
           ))}
         </motion.nav>

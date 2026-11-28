@@ -15,6 +15,7 @@ import { BuildFrame, SketchText, softMask } from "@/components/home/info/reveal"
 import { ease, within, type Window } from "@/components/home/info/choreography";
 import { editableDoc, editableIn } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import type { HeroWord, Reference } from "@/lib/site/home";
 import type { Project } from "@/lib/site/projects";
 import { projectBanners } from "@/lib/site/project-banners";
@@ -391,6 +392,7 @@ export default function Cta({
    */
   instant?: boolean;
 }) {
+  const t = useT();
   const still = forcedStill || !progress;
   const done = useMotionValue(1);
   const p = progress ?? done;
@@ -646,7 +648,7 @@ export default function Cta({
               progress={p}
               from={ENTRY.headline[0]}
               to={ENTRY.headline[1]}
-              tag="T · Nadpis"
+              tag={t({ cs: "T · Nadpis", en: "T · Heading" })}
               still={still}
               style={{ display: "block" }}
             >
@@ -727,7 +729,7 @@ export default function Cta({
             hvězdičky. Čísla pod ní jsou ručně psané texty bloku sekce. */}
         {still || !showReviews ? null : (
           <div className={styles.reviewFrame} aria-hidden="true">
-            <BuildFrame progress={p} from={ENTRY.review[0]} to={ENTRY.review[1]} tag="Recenze" size marks />
+            <BuildFrame progress={p} from={ENTRY.review[0]} to={ENTRY.review[1]} tag={t({ cs: "Recenze", en: "Review" })} size marks />
           </div>
         )}
         {/* Pás recenzí ve 3D (ScrollBend): karty se při pohybu prohnou, dají
@@ -770,7 +772,7 @@ export default function Cta({
                 snap
                 infinite
                 pauseOnHover
-                ariaLabel="Recenze klientů"
+                ariaLabel={t({ cs: "Recenze klientů", en: "Client reviews" })}
                 {...STRIP}
               />
             ) : null}
@@ -818,7 +820,7 @@ export default function Cta({
                 </span>
               ) : null}
             </span>
-            <span className={styles.reviewStars} aria-label={`Hodnocení ${review.stars} z 5`}>
+            <span className={styles.reviewStars} aria-label={t({ cs: `Hodnocení ${review.stars} z 5`, en: `Rated ${review.stars} out of 5` })}>
               {Array.from({ length: review.stars }, (_, i) => (
                 <StarIcon key={i} />
               ))}

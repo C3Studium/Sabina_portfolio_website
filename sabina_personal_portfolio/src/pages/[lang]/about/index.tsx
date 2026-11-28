@@ -9,6 +9,7 @@ import { getGlobalCopy, type GlobalCopy } from "@/lib/site/globals";
 import { viewFrom, type Project } from "@/lib/site/projects";
 import { projectBanners } from "@/lib/site/project-banners";
 import AboutMe, { type AboutContent } from "@/components/about/about-me";
+import { useT } from "@/lib/i18n";
 
 type Props = {
   content: AboutContent;
@@ -20,6 +21,9 @@ type Props = {
 // ISR: texty se mění zřídka a `revalidate` je to, čím se publikace ze Studia
 // dostane na web bez nasazení.
 const REVALIDATE_SECONDS = 600;
+
+// Kopie stránky pro každý jazyk webu (pages/[lang], src/proxy.ts).
+export { languagePaths as getStaticPaths } from "@/lib/site/language";
 
 export const getStaticProps: GetStaticProps<Props> = async (context) => {
   const view = viewFrom(context);
@@ -38,9 +42,17 @@ export const getStaticProps: GetStaticProps<Props> = async (context) => {
 };
 
 export default function AboutPage({ content, banners }: Props) {
+  const t = useT();
   return (
     <>
-      <Seo title="O mně" description="Grafická designérka Sabina Hudrmentová — vzdělání, zkušenosti a specializace na reklamní bannery a online kampaně." type="profile" />
+      <Seo
+        title={t({ cs: "O mně", en: "About me" })}
+        description={t({
+          cs: "Grafická designérka Sabina Hudrmentová — vzdělání, zkušenosti a specializace na reklamní bannery a online kampaně.",
+          en: "Graphic designer Sabina Hudrmentová — education, experience and a focus on ad banners and online campaigns.",
+        })}
+        type="profile"
+      />
       <main>
         {/* `docId` u bloků cestuje jen do rámu Studia (f.docId); na veřejné
             stránce chybí a anotace se rozprostřou naprázdno. */}

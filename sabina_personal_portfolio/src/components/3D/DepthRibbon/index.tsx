@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { readMotionLevel, subscribeMotion } from "@/lib/motion-preference";
 import { rememberProjectName } from "@/lib/project-names";
+import { useT } from "@/lib/i18n";
 import {
   createRibbon,
   MAX_ITEMS,
@@ -215,8 +216,8 @@ const DepthRibbon = forwardRef<DepthRibbonHandle, DepthRibbonProps>(function Dep
     seed = 0,
     paused = false,
     dpr = 2,
-    ariaLabel = "Galerie prací. Táhněte pro jízdu, podržením uvidíte celou dráhu, klik obrázek přiblíží.",
-    linkLabel = "Zobrazit projekt",
+    ariaLabel: ariaLabelProp,
+    linkLabel: linkLabelProp,
     linkLabelAttrs,
     onFocusChange,
     onCurrentChange,
@@ -228,6 +229,14 @@ const DepthRibbon = forwardRef<DepthRibbonHandle, DepthRibbonProps>(function Dep
   },
   ref,
 ) {
+  const t = useT();
+  const ariaLabel =
+    ariaLabelProp ??
+    t({
+      cs: "Galerie prací. Táhněte pro jízdu, podržením uvidíte celou dráhu, klik obrázek přiblíží.",
+      en: "Work gallery. Drag to ride, press and hold to see the whole track, click to zoom in on an image.",
+    });
+  const linkLabel = linkLabelProp ?? t({ cs: "Zobrazit projekt", en: "View project" });
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<RibbonController | null>(null);

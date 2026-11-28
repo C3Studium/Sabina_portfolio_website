@@ -18,6 +18,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { editableDoc } from "@c3studium/valecms/edit";
 import type { BriefContact, BriefStep } from "@/lib/site/brief";
+import { useLang, useT } from "@/lib/i18n";
 import base from "./styles.module.scss";
 import styles from "./brief.module.scss";
 import { OptionIcon } from "./brief-icons";
@@ -88,7 +89,11 @@ const FALLBACK_CHANNELS: Channel[] = [
 ];
 
 // Jak zní poděkování podle zvoleného způsobu ({jak} v textu).
-const HOW: Record<Channel["kind"], string> = { call: "zavolám", email: "napíšu e-mail", whatsapp: "napíšu na WhatsApp" };
+const HOW: Record<Channel["kind"], { cs: string; en: string }> = {
+  call: { cs: "zavolám", en: "by phone" },
+  email: { cs: "napíšu e-mail", en: "by email" },
+  whatsapp: { cs: "napíšu na WhatsApp", en: "on WhatsApp" },
+};
 
 type Answers = Record<string, string[]>;
 
@@ -164,6 +169,8 @@ export default function Brief({
   // Past na roboty: skryté pole, které člověk nevidí a nevyplní.
   const [website, setWebsite] = useState("");
   const titleId = useId();
+  const lang = useLang();
+  const t = useT();
 
   const send = async () => {
     setSending(true);
@@ -181,6 +188,7 @@ export default function Brief({
           agreed,
           website,
           answers: qs.map((x) => ({ key: x.key, label: x.label, values: answers[x.key] ?? [] })),
+          lang,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean };
@@ -252,7 +260,7 @@ export default function Brief({
 
   // Poděkování: texty ze Studia se zástupnými {jméno} a {jak}, jinak z kódu.
   const first = name.trim().split(/\s+/)[0] || "";
-  const how = HOW[channels.find((c) => c.label === channel)?.kind ?? "call"];
+  const how = t(HOW[channels.find((c) => c.label === channel)?.kind ?? "call"]);
   const doneTitle = (contact?.doneTitle || "Díky{, jméno}. Poptávka je u mě.")
     .replace("{, jméno}", first ? `, ${first}` : "")
     .replace("{jméno}", first);
@@ -295,7 +303,7 @@ export default function Brief({
           se do něj vrátí. Číslo kroku stojí velké u otázky (StepHead). */}
       <div className={styles.progress}>
         <ol className={styles.ticks}>
-          {[...qs.map((x) => x.label), "Kontakt"].map((label, i) => (
+          {[...qs.map((x) => x.label), t({ cs: "Kontakt", en: "Contact" })].map((label, i) => (
             <li key={label}>
               <button
                 type="button"
@@ -384,7 +392,7 @@ export default function Brief({
                   required
                   aria-invalid={email.trim().length > 0 && !emailOk ? true : undefined}
                 />
-                <div className={styles.options} role="group" aria-label="Jak se ozvat (vyberte jednu možnost)">
+                <div className={styles.options} role="group" aria-label={t({ cs: "Jak se ozvat (vyberte jednu možnost)", en: "How should I reach you (pick one)" })}>
                   {channels.map((option) => (
                     <button
                       key={option.label}
@@ -435,7 +443,7 @@ export default function Brief({
         {step > 0 ? (
           <button type="button" className={styles.back} onClick={() => go(step - 1)}>
             <Arrow back />
-            Zpět
+            {t({ cs: "Zpět", en: "Back" })}
           </button>
         ) : (
           <span />
@@ -448,7 +456,7 @@ export default function Brief({
             aria-disabled={!(answers[q.key]?.length) || undefined}
             onClick={() => next(Boolean(answers[q.key]?.length))}
           >
-            {q.multi ? "Pokračovat" : "Dál"}
+            {q.multi ? t({ cs: "Pokračovat", en: "Continue" }) : t({ cs: "Dál", en: "Next" })}
             <Arrow />
           </button>
         ) : (
@@ -459,7 +467,10 @@ export default function Brief({
       </div>
       {failed ? (
         <p className={styles.sendError} role="alert">
-          Odeslání se nepovedlo. Zkuste to prosím ještě jednou — nebo mi napište rovnou na e-mail z kontaktů níž.
+          {t({
+            cs: "Odeslání se nepovedlo. Zkuste to prosím ještě jednou — nebo mi napište rovnou na e-mail z kontaktů níž.",
+            en: "Sending failed. Please try again — or email me directly using the contacts below.",
+          })}
         </p>
       ) : null}
     </form>
@@ -504,6 +515,7 @@ function StepHead({
 
 /** Shrnutí odpovědí; s `onEdit` jde každý řádek kliknutím upravit. */
 function Summary({ qs, answers, onEdit }: { qs: Question[]; answers: Answers; onEdit?: (step: number) => void }) {
+  const t = useT();
   return (
     <dl className={styles.summary}>
       {qs.map((q, i) => (
@@ -513,7 +525,7 @@ function Summary({ qs, answers, onEdit }: { qs: Question[]; answers: Answers; on
             {(answers[q.key] ?? []).join(", ") || "—"}
             {onEdit ? (
               <button type="button" className={styles.edit} onClick={() => onEdit(i)}>
-                Upravit
+                {t({ cs: "Upravit", en: "Edit" })}
               </button>
             ) : null}
           </dd>

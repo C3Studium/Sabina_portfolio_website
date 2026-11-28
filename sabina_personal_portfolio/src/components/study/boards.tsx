@@ -30,6 +30,7 @@ import { motion, useMotionValueEvent, useTransform, type MotionStyle, type Motio
 import type { StudyContent, StudyPart, StudyWork } from "./content";
 import { useInspect } from "./inspector";
 import MeasureText from "@/components/common/measure-text";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 export const ENTRANCE = [0.22, 1, 0.36, 1] as const;
@@ -294,6 +295,7 @@ function Work({
   onPick?: () => void;
 }) {
   const inspect = useInspect();
+  const t = useT();
   const pick = onPick && !picked;
   return (
     <motion.button
@@ -303,7 +305,7 @@ function Work({
       data-picked={picked || undefined}
       data-front={front || undefined}
       onClick={(e) => (pick ? onPick() : inspect?.(work.image, e.currentTarget))}
-      aria-label={pick ? `Dopředu: ${work.name}` : `Detail: ${work.name}`}
+      aria-label={pick ? `${t({ cs: "Dopředu", en: "Bring forward" })}: ${work.name}` : `Detail: ${work.name}`}
     >
       <span className={styles.workImage} {...edit}>
         <Image src={work.image.src} alt={work.image.alt} fill sizes={`${Math.ceil(w / 18)}vw`} priority={priority} draggable={false} />
@@ -330,6 +332,7 @@ const underWork = (y: number, H: number) => `min(${y}px, calc(${(H * 0.985).toFi
  */
 function DetailButton({ work, style }: { work: StudyWork; style: MotionStyle }) {
   const inspect = useInspect();
+  const t = useT();
   return (
     <motion.button
       type="button"
@@ -344,8 +347,8 @@ function DetailButton({ work, style }: { work: StudyWork; style: MotionStyle }) 
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
       </svg>
-      Zobrazit detail
-      <span>vrstvy · pixely</span>
+      {t({ cs: "Zobrazit detail", en: "View detail" })}
+      <span>{t({ cs: "vrstvy · pixely", en: "layers · pixels" })}</span>
     </motion.button>
   );
 }
@@ -360,12 +363,13 @@ function Arrow({ dir }: { dir: -1 | 1 }) {
 
 /** Šipky zpět / dál (předchozí a další dílo dopředu). */
 function Steps({ onStep, label }: { onStep: (d: number) => void; label: string }) {
+  const t = useT();
   return (
     <span className={styles.steps} role="group" aria-label={label}>
-      <button type="button" onClick={() => onStep(-1)} aria-label="Předchozí dílo">
+      <button type="button" onClick={() => onStep(-1)} aria-label={t({ cs: "Předchozí dílo", en: "Previous work" })}>
         <Arrow dir={-1} />
       </button>
-      <button type="button" onClick={() => onStep(1)} aria-label="Další dílo">
+      <button type="button" onClick={() => onStep(1)} aria-label={t({ cs: "Další dílo", en: "Next work" })}>
         <Arrow dir={1} />
       </button>
     </span>
@@ -374,13 +378,14 @@ function Steps({ onStep, label }: { onStep: (d: number) => void; label: string }
 
 /** Počítadlo a popisek díla vpředu: „02 / 04", šipky, název, druh a rozměr. */
 function Counter({ i, n, work, style, onStep }: { i: number; n: number; work: StudyWork; style: CSSProperties; onStep: (d: number) => void }) {
+  const t = useT();
   return (
     <div className={styles.counter} data-z="1" style={style}>
       <div className={styles.counterRow}>
         <p className={styles.counterNo}>
           <b>{pad2(i + 1)}</b> / {pad2(n)}
         </p>
-        <Steps onStep={onStep} label="Díla kapitoly" />
+        <Steps onStep={onStep} label={t({ cs: "Díla kapitoly", en: "Chapter works" })} />
       </div>
       <p className={styles.counterName}>{work.name}</p>
       <p className={styles.counterMeta}>
@@ -576,6 +581,7 @@ export function CoverBoard({ c, act, rect, go, reduce, seen, progress, range, na
   // a ořízl by se — písmo se zmenší na šířku (valecms useFitText; živě i ve Studiu).
   const nameRef = useRef<HTMLHeadingElement>(null);
   useFitText(nameRef);
+  const t = useT();
   const ch = c.chapters.cover;
   const { w: W, h: H } = rect;
   const portrait = H > W;
@@ -633,7 +639,7 @@ export function CoverBoard({ c, act, rect, go, reduce, seen, progress, range, na
       <BgOrbit W={W} H={H} cx={orbitX} cy={portrait ? H * 0.62 : H * 0.5} r={portrait ? W * 0.62 : H * 0.62} />
       <p className={styles.cvKick} data-z="1" style={{ left: M, top: M }}>
         <span className={styles.chBar} aria-hidden="true" />
-        {c.index} <span>Případová studie</span>
+        {c.index} <span>{t({ cs: "Případová studie", en: "Case study" })}</span>
       </p>
       {!portrait ? <Construct style={{ left: M, top: H * 0.15, width: W * 0.22 }} /> : null}
       <div className={styles.cvTitle} data-z="1" style={portrait ? { left: M, top: M * 1.9, right: M } : { left: M, bottom: M, width: W * 0.36 }}>
@@ -681,7 +687,7 @@ export function CoverBoard({ c, act, rect, go, reduce, seen, progress, range, na
         <span className={styles.controlsNo}>
           <b>{pad2(current + 1)}</b> / {pad2(n)}
         </span>
-        <Steps onStep={step} label="Story vpředu" />
+        <Steps onStep={step} label={t({ cs: "Story vpředu", en: "Story in front" })} />
       </div>
       <Note parts={portrait ? ch.text[0] : ch.asides[0]} at={noteAt} on={go} small={!portrait} edit={noteEdit(docId, "studyCover", portrait, 0)} />
     </div>
@@ -792,6 +798,7 @@ const MAP_CONTROLS = 360;
 
 export function CampaignsBoard({ c, act, rect, go, reduce, seen, progress, range, native, docId, no }: BoardProps) {
   const ch = c.chapters.campaigns;
+  const t = useT();
   const { w: W, h: H } = rect;
   const portrait = H > W;
   const M = marginOf(W, H);
@@ -864,7 +871,7 @@ export function CampaignsBoard({ c, act, rect, go, reduce, seen, progress, range
       </div>
       <div className={styles.controls} data-z="2" style={portrait ? { right: M, top: win.y + win.h + H * 0.13 } : { right: M, top: win.y + win.h + H * 0.085 }}>
         {!portrait ? <DetailButton work={items[current].work} style={{ position: "relative" }} /> : null}
-        <Steps onStep={step} label="Kampaně v pásu" />
+        <Steps onStep={step} label={t({ cs: "Kampaně v pásu", en: "Campaigns in the strip" })} />
       </div>
       {portrait ? <DetailButton work={items[current].work} style={{ left: win.x, top: win.y + win.h + H * 0.13 }} /> : null}
       <Note
@@ -1116,6 +1123,7 @@ const ZOOM = { min: 0.4, max: 3 };
 
 export function OutputsBoard({ c, act, rect }: BoardProps) {
   const inspect = useInspect();
+  const t = useT();
   const items = c.outputs;
   const { w: W, h: H } = rect;
   const portrait = H > W;
@@ -1267,10 +1275,10 @@ export function OutputsBoard({ c, act, rect }: BoardProps) {
             S
           </span>
           {[
-            ["V", "Výběr"],
-            ["H", "Ruka"],
-            ["F", "Rámeček"],
-            ["C", "Komentář"],
+            ["V", t({ cs: "Výběr", en: "Move" })],
+            ["H", t({ cs: "Ruka", en: "Hand" })],
+            ["F", t({ cs: "Rámeček", en: "Frame" })],
+            ["C", t({ cs: "Komentář", en: "Comment" })],
           ].map(([key, label], i) => (
             <span key={key} className={styles.edTool} data-active={i === 0 || undefined} title={`${label} (${key})`}>
               {key}
@@ -1278,26 +1286,27 @@ export function OutputsBoard({ c, act, rect }: BoardProps) {
           ))}
         </span>
         <span className={styles.edFile}>
-          <span>{c.title}</span> / <b>Výstupy</b>
+          <span>{c.title}</span> / <b>{t({ cs: "Výstupy", en: "Deliverables" })}</b>
         </span>
         <span className={styles.edRight}>
-          <span className={styles.edPeople} aria-label="V souboru: Sabina a vy">
+          <span className={styles.edPeople} aria-label={t({ cs: "V souboru: Sabina a vy", en: "In this file: Sabina and you" })}>
             <i data-who="s">S</i>
-            <i data-who="vy">Vy</i>
+            <i data-who="vy">{t({ cs: "Vy", en: "You" })}</i>
           </span>
           <span className={styles.edZoom}>
-            <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label="Oddálit">
+            <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label={t({ cs: "Oddálit", en: "Zoom out" })}>
               −
             </button>
-            <button type="button" onClick={reset} title="Na střed">
-              {Math.round(cam.k * 100)} %
+            <button type="button" onClick={reset} title={t({ cs: "Na střed", en: "Center" })}>
+              {Math.round(cam.k * 100)}
+              {t({ cs: " %", en: "%" })}
             </button>
-            <button type="button" onClick={() => zoomBy(1.25)} aria-label="Přiblížit">
+            <button type="button" onClick={() => zoomBy(1.25)} aria-label={t({ cs: "Přiblížit", en: "Zoom in" })}>
               +
             </button>
           </span>
           <span className={styles.edExport} data-busy={(busy && done < n) || undefined}>
-            {done >= n ? "Exportováno" : "Exportovat"}
+            {done >= n ? t({ cs: "Exportováno", en: "Exported" }) : t({ cs: "Exportovat", en: "Export" })}
             <i style={{ scale: `${done / n} 1` }} aria-hidden="true" />
           </span>
         </span>
@@ -1307,7 +1316,7 @@ export function OutputsBoard({ c, act, rect }: BoardProps) {
       {!portrait ? (
         <aside className={styles.edLayers} data-z="1" style={{ top: bar, width: left, bottom: 0 }}>
           <p className={styles.edPanelHead}>
-            Vrstvy <span>{n}</span>
+            {t({ cs: "Vrstvy", en: "Layers" })} <span>{n}</span>
           </p>
           <ul ref={layersRef} style={{ top: listTop }} data-lenis-prevent="">
             {items.map((item, i) => (
@@ -1383,25 +1392,28 @@ export function OutputsBoard({ c, act, rect }: BoardProps) {
           })}
         </motion.div>
         <p className={styles.edHint} data-hide={took || undefined}>
-          Táhněte díly i plochou · klik vybere · dvojklik otevře detail
+          {t({
+            cs: "Táhněte díly i plochou · klik vybere · dvojklik otevře detail",
+            en: "Drag works or the canvas · click to select · double-click for detail",
+          })}
         </p>
       </div>
 
       {/* ---------- Vlastnosti ---------- */}
       {!portrait ? (
         <aside className={styles.edProps} data-z="1" style={{ top: bar, width: right, bottom: 0 }}>
-          <p className={styles.edPanelHead}>Vlastnosti</p>
+          <p className={styles.edPanelHead}>{t({ cs: "Vlastnosti", en: "Properties" })}</p>
           {sel && selBox ? (
             <div className={styles.edPropsBody}>
               <p className={styles.edPropName}>{sel.caption}</p>
               <p className={styles.edPropSub}>{sel.format}</p>
               <dl className={styles.edFields}>
                 <div>
-                  <dt>Š</dt>
+                  <dt>{t({ cs: "Š", en: "W" })}</dt>
                   <dd>{sel.image.width}</dd>
                 </div>
                 <div>
-                  <dt>V</dt>
+                  <dt>{t({ cs: "V", en: "H" })}</dt>
                   <dd>{sel.image.height}</dd>
                 </div>
                 <div>
@@ -1414,19 +1426,24 @@ export function OutputsBoard({ c, act, rect }: BoardProps) {
                 </div>
               </dl>
               <p className={styles.edPropRow}>
-                <span>Poměr</span>
-                <b>{sel.image.width === sel.image.height ? "1 : 1" : sel.image.width > sel.image.height ? "na šířku" : "na výšku"}</b>
+                <span>{t({ cs: "Poměr", en: "Ratio" })}</span>
+                <b>{sel.image.width === sel.image.height ? "1 : 1" : sel.image.width > sel.image.height ? t({ cs: "na šířku", en: "landscape" }) : t({ cs: "na výšku", en: "portrait" })}</b>
               </p>
               <p className={styles.edPropRow}>
                 <span>Export</span>
                 <b>PNG · 1×</b>
               </p>
               <button type="button" className={styles.edOpen} onClick={() => inspect?.(sel.image, viewRef.current?.querySelector<HTMLElement>(`[data-item="${selected}"]`) ?? null)}>
-                Otevřít detail · vrstvy
+                {t({ cs: "Otevřít detail · vrstvy", en: "Open detail · layers" })}
               </button>
             </div>
           ) : (
-            <p className={styles.edEmpty}>Nic nevybráno. Klikněte na formát na ploše nebo ve vrstvách.</p>
+            <p className={styles.edEmpty}>
+              {t({
+                cs: "Nic nevybráno. Klikněte na formát na ploše nebo ve vrstvách.",
+                en: "Nothing selected. Click a format on the canvas or in the layers.",
+              })}
+            </p>
           )}
         </aside>
       ) : null}

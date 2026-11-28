@@ -13,6 +13,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useInStudio } from '@c3studium/valecms/edit'
 import { useCookies } from './CookiesProvider'
 import { useGate } from '@/motion/LoadProvider'
+import { useLanguageSettled } from '@/components/layout/language'
+import { useT } from '@/lib/i18n'
 import styles from './CookieBanner.module.scss'
 
 export default function CookieBanner() {
@@ -20,13 +22,17 @@ export default function CookieBanner() {
     const [detail, setDetail] = useState(false)
     const [draft, setDraft] = useState(preferences)
     const reduced = useReducedMotion()
+    const t = useT()
     // Lišta stojí mimo `main`, takže ji opona nedrží — a framer jí píše krytí
     // inline, takže by ji nepodržel ani `data-motion-hold`. Počká si tedy na
     // bránu: ukáže se až s ostatními slovy, ne přes oponu.
     const { go } = useGate()
     // Ve Studiu (náhled i snímky karet) lišta překrývá, co se upravuje.
     const inStudio = useInStudio()
-    const showBanner = wanted && go && !inStudio
+    // Nejdřív otázka na jazyk (components/layout/language) — stojí ve stejném
+    // rohu a lišta by jinak mluvila jazykem, který si návštěvník nevybral.
+    const settled = useLanguageSettled()
+    const showBanner = wanted && go && !inStudio && settled
 
     const toggle = (id: string) => setDraft((prev) => ({ ...prev, [id]: !prev[id] }))
 
@@ -42,12 +48,17 @@ export default function CookieBanner() {
                     // Lišta o souhlasu není hlášení, které by mělo skočit do
                     // řeči čtečce uprostřed věty — ale odejít se nedá bez ní.
                     role="dialog"
-                    aria-label="Souhlas se soubory cookie"
+                    // Podle tohohle ji najde otázka na pohyb (MotionChoice) —
+                    // ne podle aria-label, ten se překládá.
+                    data-cookie-banner=""
+                    aria-label={t({ cs: 'Souhlas se soubory cookie', en: 'Cookie consent' })}
                 >
                     <div className={styles.card}>
                         <p className={styles.text}>
-                            Používáme cookies, aby web fungoval a abychom věděli, co je na něm
-                            k užitku. Bez souhlasu zůstanou jen ty nezbytné.
+                            {t({
+                                cs: 'Používáme cookies, aby web fungoval a abychom věděli, co je na něm k užitku. Bez souhlasu zůstanou jen ty nezbytné.',
+                                en: 'I use cookies to keep the site running and to see what people find useful. Without your consent, only the necessary ones stay.',
+                            })}
                         </p>
 
                         {detail && (
@@ -61,8 +72,8 @@ export default function CookieBanner() {
                                             onChange={() => toggle(category.id)}
                                         />
                                         <span>
-                                            <span className={styles.name}>{category.name}</span>
-                                            <span className={styles.note}>{category.description}</span>
+                                            <span className={styles.name}>{t({ cs: category.name, en: category.en?.name })}</span>
+                                            <span className={styles.note}>{t({ cs: category.description, en: category.en?.description })}</span>
                                         </span>
                                     </label>
                                 ))}
@@ -72,18 +83,18 @@ export default function CookieBanner() {
                         <div className={styles.row}>
                             {detail ? (
                                 <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => savePreferences(draft)}>
-                                    Uložit volbu
+                                    {t({ cs: 'Uložit volbu', en: 'Save choice' })}
                                 </button>
                             ) : (
                                 <button type="button" className={`${styles.button} ${styles.primary}`} onClick={acceptAll}>
-                                    Přijmout vše
+                                    {t({ cs: 'Přijmout vše', en: 'Accept all' })}
                                 </button>
                             )}
                             <button type="button" className={styles.button} onClick={rejectAll}>
-                                Jen nezbytné
+                                {t({ cs: 'Jen nezbytné', en: 'Necessary only' })}
                             </button>
                             <button type="button" className={styles.plain} onClick={() => setDetail((open) => !open)}>
-                                {detail ? 'Skrýt' : 'Nastavení'}
+                                {detail ? t({ cs: 'Skrýt', en: 'Hide' }) : t({ cs: 'Nastavení', en: 'Settings' })}
                             </button>
                         </div>
                     </div>

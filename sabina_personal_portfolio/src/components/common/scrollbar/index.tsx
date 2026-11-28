@@ -12,6 +12,7 @@ import {
 } from "react";
 import { onViewportResize, viewportHeight } from "@/lib/fluid";
 import { frameThrottle } from "@/lib/frame-throttle";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 // Vlastní posuvník stránky — lišta čárek pod výzvou v hlavičce (na telefonu
@@ -82,7 +83,7 @@ const scrollToTarget = (target: number | HTMLElement, immediate = false) => {
 const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - viewportHeight());
 const pageTop = (element: HTMLElement) => element.getBoundingClientRect().top + window.scrollY;
 
-const getPageSections = (): ScrollSection[] => {
+const getPageSections = (sectionWord: string): ScrollSection[] => {
   const blocks = Array.from(document.querySelectorAll<HTMLElement>("main > section, main > [role='region']")).filter(
     (element) => element.offsetHeight > 1,
   );
@@ -109,7 +110,7 @@ const getPageSections = (): ScrollSection[] => {
       while (document.getElementById(`page-section-${n}`)) n++;
       id = `page-section-${n}`;
     }
-    const label = element.dataset.scrollLabel || element.getAttribute("aria-label") || `Sekce ${index + 1}`;
+    const label = element.dataset.scrollLabel || element.getAttribute("aria-label") || `${sectionWord} ${index + 1}`;
     if (!element.id) element.id = id;
     // Díly podle délky úseku do další sekce (ne výšky prvku — Proces končí
     // tam, kde začíná CTA uvnitř něj).
@@ -204,6 +205,8 @@ type Drag = { id: number; startY: number; startScroll: number; railTop: number; 
 
 export default function Scrollbar() {
   const { asPath } = useRouter();
+  const t = useT();
+  const sectionWord = t({ cs: "Sekce", en: "Section" });
   const [sections, setSections] = useState<ScrollSection[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoveredMarker, setHoveredMarker] = useState<number | null>(null);
@@ -298,7 +301,7 @@ export default function Scrollbar() {
     const discover = () => {
       // Jiné sekce → nová lišta a s ní i nová geometrie (efekt měření níž
       // se s novými sekcemi spustí znovu); stejné sekce nic nemění.
-      const next = getPageSections();
+      const next = getPageSections(sectionWord);
       setSections((current) => (sameSections(current, next) ? current : next));
     };
     // Nejvýš ~3× za sekundu: psaní textu a animované řádky mění DOM
@@ -328,7 +331,7 @@ export default function Scrollbar() {
       observer.disconnect();
       resizeObserver.disconnect();
     };
-  }, [asPath]);
+  }, [asPath, sectionWord]);
 
   // Poloha lišty: hned pod výzvou v hlavičce, a kde je výzva schovaná
   // (telefon na výšku), pod tlačítkem menu. Vodorovně ji drží CSS (hrana rámu).
@@ -544,7 +547,7 @@ export default function Scrollbar() {
     <nav
       ref={navRef}
       className={styles.sidebar}
-      aria-label="Navigace v této stránce"
+      aria-label={t({ cs: "Navigace v této stránce", en: "On-page navigation" })}
       data-motion-hold=""
       data-open={open || dragging || undefined}
       // Klávesnicí: fokus na čárce lištu rozbalí.

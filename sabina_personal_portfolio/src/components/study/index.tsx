@@ -36,6 +36,7 @@ import {
 import { useGate } from "@/motion/LoadProvider";
 import { FULL, PORTRAIT_PHONE, PORTRAIT_TABLET, useMedia, viewportHeight } from "@/lib/fluid";
 import { ACCENT_RGB } from "@/lib/palette";
+import { useLang, useT, type Lang } from "@/lib/i18n";
 import { STUDY_TEMPLATE, type StudyBoard, type StudyContent, type StudyImage } from "./content";
 import { InspectContext, InspectorDock } from "./inspector";
 import { caseEditable, editableDoc, shown, useRevealField } from "@c3studium/valecms/edit";
@@ -125,15 +126,30 @@ const BOARD_NAME: Record<StudyBoard, string> = {
   outputs: "Výstupy",
 };
 
-/** Názvy zastávek: štítky ze Studia (i Titulní a Výstupy), jinak výchozí. */
-const boardNames = (c: StudyContent): Record<StudyBoard, string> => ({
-  ...BOARD_NAME,
-  cover: c.chapters.cover.label || BOARD_NAME.cover,
-  outputs: c.outputsLabel || BOARD_NAME.outputs,
-  play: c.chapters.play.label || BOARD_NAME.play,
-  campaigns: c.chapters.campaigns.label || BOARD_NAME.campaigns,
-  trust: c.chapters.trust.label || BOARD_NAME.trust,
-});
+/** Výchozí názvy zastávek na anglické verzi webu (lib/i18n). */
+const BOARD_NAME_EN: Record<StudyBoard, string> = {
+  cover: "Cover",
+  play: "For parents",
+  campaigns: "Campaigns",
+  trust: "Trust",
+  outputs: "Deliverables",
+};
+
+/** Názvy zastávek: štítky ze Studia (i Titulní a Výstupy), jinak výchozí v jazyce stránky. */
+const boardNames = (c: StudyContent, lang: Lang = "cs"): Record<StudyBoard, string> => {
+  const base = lang === "en" ? BOARD_NAME_EN : BOARD_NAME;
+  // Prázdné pole doplní šablona studie (content.ts) českým výchozím názvem —
+  // ten se bere jako „nevyplněno", jinak by anglická lišta ukazovala „Titulní".
+  const own = (label: string | undefined, key: StudyBoard) => (label && label !== BOARD_NAME[key] ? label : base[key]);
+  return {
+    ...base,
+    cover: own(c.chapters.cover.label, "cover"),
+    outputs: own(c.outputsLabel, "outputs"),
+    play: own(c.chapters.play.label, "play"),
+    campaigns: own(c.chapters.campaigns.label, "campaigns"),
+    trust: own(c.chapters.trust.label, "trust"),
+  };
+};
 /**
  * Na kterém artboardu leží pole projektu — pro „ukaž pole" ze Studia
  * (dvojklik na pole ve formuláři Study Cases). `end` = závěrečná výzva.
@@ -326,12 +342,13 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 /* ---------- Plátno ---------- */
 
 function Canvas({ c, docId }: { c: StudyContent; docId: string | null }) {
-  const names = boardNames(c);
+  const t = useT();
+  const names = boardNames(c, useLang());
   // Viditelné kapitoly (skryté ve Studiu se vynechají) — klíč drží plán stálý.
   const hiddenKey = (c.hidden ?? []).join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planOf(c.hidden ?? []), [hiddenKey]);
-  const CHAPTERS = chaptersOf(names, plan, c.cta.label || "Spolupráce");
+  const CHAPTERS = chaptersOf(names, plan, c.cta.label || t({ cs: "Spolupráce", en: "Collaboration" }));
   const chapterLabels = CHAPTERS.map((ch) => ch.label).join("|");
   const { boards: BOARDS, last: LAST, end: END, total: TOTAL } = plan;
   const sectionRef = useRef<HTMLElement>(null);
@@ -664,7 +681,7 @@ function Canvas({ c, docId }: { c: StudyContent; docId: string | null }) {
     <section
       ref={sectionRef}
       className={styles.canvasSection}
-      data-scroll-label="Úvod"
+      data-scroll-label={t({ cs: "Úvod", en: "Intro" })}
       // Ve Studiu: klik kamkoli na plátno otevře dokument projektu.
       {...editableDoc(docId, "project")}
       style={{ "--total": TOTAL, "--step-vh": STEP_VH } as CSSProperties}
@@ -770,7 +787,7 @@ function Canvas({ c, docId }: { c: StudyContent; docId: string | null }) {
           ref={rulerBottom}
           className={styles.rulerBottom}
           role="navigation"
-          aria-label="Kapitoly studie"
+          aria-label={t({ cs: "Kapitoly studie", en: "Case study chapters" })}
           onPointerMove={(e) => {
             const k = chapterAt(e.currentTarget, CHAPTERS, TOTAL, e.nativeEvent.offsetX);
             live.current.hover = k;

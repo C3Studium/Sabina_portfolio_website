@@ -31,8 +31,9 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { AnimatePresence, motion, useSpring } from "framer-motion";
-import { splitGrouped, type GroupedSplit } from "@/lib/banner-layers";
+import { layerName, splitGrouped, type GroupedSplit } from "@/lib/banner-layers";
 import type { StudyImage } from "./content";
+import { useLang, useT } from "@/lib/i18n";
 import styles from "./inspector.module.scss";
 
 const ParticleImage = dynamic(() => import("@/components/common/particle-image"), { ssr: false });
@@ -82,10 +83,10 @@ function Icon({ d }: { d: string }) {
 
 // Předvolby pohledu: ze 2D vrstev 3D scéna (natočení kolem os Y a X).
 const PRESETS = [
-  { key: "front", label: "Zepředu", ry: 0, rx: 0 },
-  { key: "iso", label: "Izometrie", ry: 34, rx: 14 },
-  { key: "side", label: "Z boku", ry: 72, rx: 4 },
-  { key: "top", label: "Shora", ry: 12, rx: 40 },
+  { key: "front", label: "Zepředu", en: "Front", ry: 0, rx: 0 },
+  { key: "iso", label: "Izometrie", en: "Isometric", ry: 34, rx: 14 },
+  { key: "side", label: "Z boku", en: "Side", ry: 72, rx: 4 },
+  { key: "top", label: "Shora", en: "Top", ry: 12, rx: 40 },
 ] as const;
 type PresetKey = (typeof PRESETS)[number]["key"];
 
@@ -267,9 +268,15 @@ function ToolButton({ icon, label, onClick, active, disabled }: { icon: string; 
 }
 
 /** Nápověda k ovládání: dvojice „gesto — co udělá", každá na řádku. */
-const HINTS: Record<View, { fine: string[]; touch: string[] }> = {
-  layers: { fine: ["Tažení", "natočí", "Shift + tažení", "posune", "Kolečko", "přiblíží"], touch: ["Jeden prst", "natočí", "Dva prsty", "posunou a přiblíží"] },
-  pixels: { fine: ["Kurzor", "rozfouká pixely"], touch: ["Prst", "rozfouká pixely"] },
+const HINTS: { cs: Record<View, { fine: string[]; touch: string[] }>; en: Record<View, { fine: string[]; touch: string[] }> } = {
+  cs: {
+    layers: { fine: ["Tažení", "natočí", "Shift + tažení", "posune", "Kolečko", "přiblíží"], touch: ["Jeden prst", "natočí", "Dva prsty", "posunou a přiblíží"] },
+    pixels: { fine: ["Kurzor", "rozfouká pixely"], touch: ["Prst", "rozfouká pixely"] },
+  },
+  en: {
+    layers: { fine: ["Drag", "rotates", "Shift + drag", "pans", "Scroll wheel", "zooms"], touch: ["One finger", "rotates", "Two fingers", "pan and zoom"] },
+    pixels: { fine: ["Cursor", "scatters the pixels"], touch: ["Finger", "scatters the pixels"] },
+  },
 };
 
 function Hint({ parts }: { parts: string[] }) {
@@ -291,6 +298,8 @@ function Hint({ parts }: { parts: string[] }) {
  * nápověda a název s rozměrem.
  */
 function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) {
+  const t = useT();
+  const lang = useLang();
   const fine = useFinePointer();
   // Začíná se na vrstvách; bez rozkladu na pixelech.
   const [chosen, setView] = useState<View>("layers");
@@ -338,14 +347,14 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
   const name = (image.src.split("/").pop() ?? "").replace(/^[0-9a-f]{12,}-/i, "");
   const layer = view === "layers" && split && hover !== null ? split.layers[hover] : null;
   const views: { key: View; label: string; off?: boolean }[] = [
-    { key: "layers", label: "Vrstvy", off: split === null },
-    { key: "pixels", label: "Pixely" },
+    { key: "layers", label: t({ cs: "Vrstvy", en: "Layers" }), off: split === null },
+    { key: "pixels", label: t({ cs: "Pixely", en: "Pixels" }) },
   ];
 
   return (
     <>
       <div className={styles.head}>
-        <div className={styles.modes} role="tablist" aria-label="Pohled">
+        <div className={styles.modes} role="tablist" aria-label={t({ cs: "Pohled", en: "View" })}>
           {views.map((v, i) => (
             <button
               key={v.key}
@@ -355,7 +364,7 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
               data-active={view === v.key || undefined}
               disabled={v.off}
               aria-label={v.label}
-              title={v.off ? "Tento obrázek rozklad na vrstvy nemá" : `${v.label} (${i + 1})`}
+              title={v.off ? t({ cs: "Tento obrázek rozklad na vrstvy nemá", en: "This image has no layer breakdown" }) : `${v.label} (${i + 1})`}
               onClick={() => setView(v.key)}
             >
               <Icon d={ICON[v.key]} />
@@ -364,9 +373,9 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
             </button>
           ))}
         </div>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Zavřít detail (Esc)">
+        <button type="button" className={styles.close} onClick={onClose} aria-label={t({ cs: "Zavřít detail (Esc)", en: "Close detail (Esc)" })}>
           <Icon d={ICON.close} />
-          <span>Zavřít</span>
+          <span>{t({ cs: "Zavřít", en: "Close" })}</span>
         </button>
       </div>
 
@@ -376,7 +385,7 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
           {view === "layers" && split ? (
             <Exploded split={split} image={image} gap={gap} preset={preset} onPreset={choosePreset} zoom={current} setZoom={setZoom} focus={hover} setHover={setHover} />
           ) : null}
-          {view === "layers" && split === undefined ? <p className={styles.loading}>Rozkládám vrstvy…</p> : null}
+          {view === "layers" && split === undefined ? <p className={styles.loading}>{t({ cs: "Rozkládám vrstvy…", en: "Splitting into layers…" })}</p> : null}
           {view === "pixels" && <Pixels image={image} />}
         </div>
 
@@ -385,45 +394,46 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
           {view === "layers" && split ? (
             <>
               <section>
-                <p className={styles.sideHead}>Pohled</p>
-                <div className={styles.presets} role="group" aria-label="Pohled na vrstvy">
+                <p className={styles.sideHead}>{t({ cs: "Pohled", en: "View" })}</p>
+                <div className={styles.presets} role="group" aria-label={t({ cs: "Pohled na vrstvy", en: "Layer view" })}>
                   {PRESETS.map((p) => (
                     <button key={p.key} type="button" data-active={preset.key === p.key || undefined} onClick={() => choosePreset(p.key)}>
-                      {p.label}
+                      {t({ cs: p.label, en: p.en })}
                     </button>
                   ))}
                 </div>
               </section>
               <section>
                 <p className={styles.sideHead}>
-                  Rozestup <span>{gap} px</span>
+                  {t({ cs: "Rozestup", en: "Spacing" })} <span>{gap} px</span>
                 </p>
-                <input className={styles.range} type="range" min={0} max={200} step={5} value={gap} onChange={(e) => setGap(Number(e.target.value))} aria-label="Rozestup vrstev" />
+                <input className={styles.range} type="range" min={0} max={200} step={5} value={gap} onChange={(e) => setGap(Number(e.target.value))} aria-label={t({ cs: "Rozestup vrstev", en: "Layer spacing" })} />
               </section>
             </>
           ) : null}
           {view === "layers" && split ? (
             <section>
-              <p className={styles.sideHead}>Přiblížení</p>
+              <p className={styles.sideHead}>{t({ cs: "Přiblížení", en: "Zoom" })}</p>
               <div className={styles.zoom}>
-                <ToolButton icon={ICON.minus} label="Oddálit (−)" onClick={() => setZoom(clampTo(current / 1.25, range))} disabled={current <= range[0]} />
-                <button type="button" className={styles.zoomValue} onClick={() => setZoom(fitZoom)} title="Přizpůsobit (0)">
-                  {Math.round(current * 100)} %
+                <ToolButton icon={ICON.minus} label={t({ cs: "Oddálit (−)", en: "Zoom out (−)" })} onClick={() => setZoom(clampTo(current / 1.25, range))} disabled={current <= range[0]} />
+                <button type="button" className={styles.zoomValue} onClick={() => setZoom(fitZoom)} title={t({ cs: "Přizpůsobit (0)", en: "Fit (0)" })}>
+                  {Math.round(current * 100)}
+                  {t({ cs: " %", en: "%" })}
                 </button>
-                <ToolButton icon={ICON.plus} label="Přiblížit (+)" onClick={() => setZoom(clampTo(current * 1.25, range))} disabled={current >= range[1]} />
-                <ToolButton icon={ICON.reset} label="Výchozí pohled" onClick={() => choosePreset("iso")} />
+                <ToolButton icon={ICON.plus} label={t({ cs: "Přiblížit (+)", en: "Zoom in (+)" })} onClick={() => setZoom(clampTo(current * 1.25, range))} disabled={current >= range[1]} />
+                <ToolButton icon={ICON.reset} label={t({ cs: "Výchozí pohled", en: "Default view" })} onClick={() => choosePreset("iso")} />
               </div>
             </section>
           ) : null}
           <section>
-            <p className={styles.sideHead}>Ovládání</p>
-            <Hint parts={HINTS[view][fine ? "fine" : "touch"]} />
+            <p className={styles.sideHead}>{t({ cs: "Ovládání", en: "Controls" })}</p>
+            <Hint parts={t(HINTS)[view][fine ? "fine" : "touch"]} />
           </section>
 
           <p className={styles.meta}>
             {layer ? (
               <>
-                <b>{layer.name}</b>
+                <b>{layerName(layer.name, lang)}</b>
                 <span>
                   {Math.round(layer.box[2] * image.width)} × {Math.round(layer.box[3] * image.height)} px
                 </span>
@@ -432,7 +442,7 @@ function Detail({ image, onClose }: { image: StudyImage; onClose: () => void }) 
               <>
                 <b>{name}</b>
                 <span>
-                  {image.width} × {image.height} px{split ? ` · ${split.layers.length} vrstev` : ""}
+                  {image.width} × {image.height} px{split ? ` · ${split.layers.length} ${t({ cs: "vrstev", en: "layers" })}` : ""}
                 </span>
               </>
             )}

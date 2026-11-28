@@ -14,8 +14,10 @@
 import {
     documentId,
     getSiteCopy,
+    getSiteLanguages,
     getSiteSeo,
     imageValue,
+    languageOf,
     numberValue,
     readerFor,
     stringValue,
@@ -25,6 +27,7 @@ import { GLOBAL } from '../cms/layout.ts'
 import type { SiteSeo } from '@c3studium/valecms/server/site'
 import { SEO_FALLBACK, SHARE_IMAGE_PATH } from '../seo.ts'
 import { getBrief, type BriefCopy } from './brief.ts'
+import { DEFAULT_LANG, isLang, type SiteLanguages } from '../i18n.tsx'
 
 /** Obrázek tak, jak ho tvaruje `imageValue` v knihovně — `src` i `url` je totéž. */
 export type CopyImage = {
@@ -90,10 +93,12 @@ export type GlobalCopy = {
     seo: SiteSeo
     /** Přepínače ze Studia („Nastavení webu"); bez dokumentu výchozí. */
     settings: SiteSettings
+    /** Jazyk stránky a jazyky k nabídnutí (otázka na jazyk, přepínač). */
+    language: SiteLanguages
 }
 
-/** Co stránka předává dál z `viewOf(context)`. */
-export type GlobalsView = { draft?: boolean; at?: string | null }
+/** Co stránka předává dál z `viewFrom(context)` (src/lib/site/projects.ts). */
+export type GlobalsView = { draft?: boolean; at?: string | null; lang?: string | null }
 
 // Tvar, který vrací `getSiteCopy` — knihovna ho typuje jako `any`, tady se
 // zúží na to, co se doopravdy čte.
@@ -129,17 +134,19 @@ const shapeBlock = (raw: RawBlock | undefined, draft: boolean): GlobalBlock | nu
  * a web pojede na textech z kódu.
  */
 export const getGlobalCopy = async (view: GlobalsView = {}): Promise<GlobalCopy> => {
-    const { draft = false, at = null } = view
-    const read = readerFor({ draft, at })
-    const [copy, socials, seo, brief, settings] = await Promise.all([
-        getSiteCopy({ page: 'global', read }),
+    const { draft = false, at = null, lang = null } = view
+    const read = readerFor({ draft, at, lang })
+    const [copy, socials, seo, brief, settings, languages] = await Promise.all([
+        getSiteCopy({ page: 'global', read, lang }),
         getSocialLinks(read),
         // Náhled pro sdílení z vlastní domény (pages/share-image.jpg.tsx):
         // obrázek v úložišti má hlavičky, které WhatsApp a Messenger odmítají.
         getSiteSeo({ read, fallback: SEO_FALLBACK, shareImagePath: SHARE_IMAGE_PATH }),
         getBrief(read as Reader, draft),
         getSiteSettings(read),
+        getSiteLanguages(),
     ])
+    const current = languageOf(lang)
 
     return {
         header: shapeBlock(copy[GLOBAL.header], draft),
@@ -149,6 +156,7 @@ export const getGlobalCopy = async (view: GlobalsView = {}): Promise<GlobalCopy>
         socials,
         seo,
         settings,
+        language: { current: isLang(current) ? current : DEFAULT_LANG, codes: languages.codes },
     }
 }
 

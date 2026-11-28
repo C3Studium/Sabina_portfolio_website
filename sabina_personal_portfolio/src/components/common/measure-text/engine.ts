@@ -872,10 +872,12 @@ export function createMeasure(
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
     const a = alpha * word.alpha;
+    // Jazyk stránky z <html lang> (srovnává ho _app).
+    const english = document.documentElement.lang === "en";
     for (const [y, label] of [
-      [word.baseline, "účaří"],
-      [word.xHeight, "střední výška"],
-      [word.capHeight, "verzálky"],
+      [word.baseline, english ? "baseline" : "účaří"],
+      [word.xHeight, english ? "x-height" : "střední výška"],
+      [word.capHeight, english ? "cap height" : "verzálky"],
     ] as const) {
       const ly = y + word.shift.y;
       ctx.globalAlpha = a * 0.35;

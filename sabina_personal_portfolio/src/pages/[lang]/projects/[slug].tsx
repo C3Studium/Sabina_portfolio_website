@@ -11,7 +11,9 @@ import { STUDIES } from "@/components/study/studies";
 import { getGlobalCopy, type GlobalCopy } from "@/lib/site/globals";
 import { getProjects, viewFrom, type Project, type Reader } from "@/lib/site/projects";
 import { getVisuals, type Visual3d } from "@/lib/site/study";
+import { languagePathParams } from "@/lib/site/language";
 import { projectFrom } from "@/lib/site/project-body";
+import { useT } from "@/lib/i18n";
 
 // Jedna stránka na projekt, generovaná z dokumentů typu `project`. Přidat
 // projekt je úprava ve Studiu; routa potřebuje jen slug.
@@ -33,7 +35,10 @@ export const getStaticPaths: GetStaticPaths = async () => {
   // smazaný ve Studiu by jinak žil dál ze zálohy (tak zůstala /projects/jordan).
   const projects = projectsOrFallback(await getProjects());
   return {
-    paths: projects.map((project) => ({ params: { slug: project.slug } })),
+    // Každý projekt v každém jazyce webu (pages/[lang], src/proxy.ts).
+    paths: languagePathParams().flatMap(({ params }) =>
+      projects.map((project) => ({ params: { ...params, slug: project.slug } })),
+    ),
     // Projekt publikovaný po posledním buildu stránku dostane: první požadavek
     // ji vykreslí a od té chvíle je v cache. Bez toho by Studio publikovalo
     // něco, co do dalšího nasazení vrací 404.
@@ -42,7 +47,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params, ...context }) => {
-  const view = viewFrom(context);
+  const view = viewFrom({ ...context, params });
   // `read` i sem: stránka JE projekt, takže stránka rámovaná k okamžiku musí
   // najít projekt, jak byl popsaný tehdy — a náhled Studia koncept i s id.
   const read = readerFor(view) as Reader;
@@ -83,13 +88,17 @@ export default function CaseStudyPage({ content, project: stored, next, visuals 
     const fresh = projectFrom(live, stored.seo);
     return { ...fresh, study: fresh.study ?? STUDIES[stored.slug] ?? null };
   }, [live, stored]);
-  const title = `${project.title} — případová studie`;
+  const t = useT();
+  const title = `${project.title} — ${t({ cs: "případová studie", en: "case study" })}`;
   // Popis: perex, jinak první odstavec studie bez značek, jinak podtitul.
   const studyLead = project.study?.chapters.cover.text[0]?.map(([text]) => text).join(" ").replace(/\s+([.,;:!?])/g, "$1");
   const description =
     project.perex ||
     studyLead ||
-    `${project.title}${project.tagline ? ` — ${project.tagline.toLowerCase()}` : ""}. Případová studie grafické designérky Sabiny Hudrmentové.`;
+    `${project.title}${project.tagline ? ` — ${project.tagline.toLowerCase()}` : ""}. ${t({
+      cs: "Případová studie grafické designérky Sabiny Hudrmentové.",
+      en: "A case study by graphic designer Sabina Hudrmentová.",
+    })}`;
   const cover = project.study?.chapters.cover.works.at(-1)?.image ?? (project.cover ? { src: project.cover.url, width: project.cover.width, height: project.cover.height, alt: project.cover.alt } : null);
 
   return (

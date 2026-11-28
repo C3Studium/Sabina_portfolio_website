@@ -20,7 +20,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   registerHomeSources();
   const draft = Boolean(req.draftMode || req.preview);
-  const content = await getPageContent("/", viewFrom({ draftMode: req.draftMode, previewData: req.previewData }));
+  // `?lang=` z okna sekce (jazyk stránky); neznámý kód = výchozí jazyk (viewFrom).
+  const lang = typeof req.query.lang === "string" ? req.query.lang : undefined;
+  const content = await getPageContent("/", viewFrom({ draftMode: req.draftMode, previewData: req.previewData, params: { lang } }));
   res.setHeader(
     "Cache-Control",
     draft ? "private, no-store" : `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`,

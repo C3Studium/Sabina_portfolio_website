@@ -11,7 +11,7 @@ import { useGate } from "@/motion/LoadProvider";
 import { useIntroAt } from "@/motion/intro/useIntroAt";
 import { LOGO } from "@/motion/intro/timeline";
 import { PORTRAIT_PHONE, useMedia } from "@/lib/fluid";
-import { useRouter } from "next/router";
+import { usePagePath, useT } from "@/lib/i18n";
 import { NAV_ITEMS, currentNavIndex, visibleNavItems } from "../nav-items";
 import { MENU_OPEN_EVENT, openSection, type SectionKey } from "../section-popup/open";
 import Menu from "../menu";
@@ -161,7 +161,7 @@ function CloseIcon() {
 }
 
 // Popisek výzvy, když je kontaktní modal otevřený (tlačítko ho zavírá).
-const CLOSE_LABEL = "Zavřít";
+const CLOSE_LABEL = { cs: "Zavřít", en: "Close" };
 
 type HeaderProps = {
   // Otevírá kontaktní modal — stav drží _app.tsx, protože modal je
@@ -182,12 +182,15 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
   // undefined a `edit(...)` vrací prázdno, takže na web se nerozprostře nic.
   const edit = editableIn(copy?.docId ?? null);
   const items = copy?.items;
+  const t = useT();
+  const closeLabel = t(CLOSE_LABEL);
   const brandRef = useRegisterRef("header.brand", { pad: PAD.brand });
   const ctaRef = useRegisterRef("header.cta", { pad: PAD.cta });
 
   // Aktivní odkaz: stránka podle cesty, na úvodní stránce sekce ve výhledu
   // (počítá se při scrollu, nejvýš jednou za snímek).
-  const { pathname } = useRouter();
+  // Bez skryté složky jazyka: `/[lang]` → `/` (lib/i18n).
+  const pathname = usePagePath();
   const [activeNav, setActiveNav] = useState(-1);
   useEffect(() => {
     const update = () => setActiveNav(currentNavIndex(pathname));
@@ -233,9 +236,9 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
   const toggleContact = contactOpen && onContactClose ? onContactClose : onContactClick;
   // Výzva ↔ „Zavřít" kapalným přelitím (TextMorph); ve Studiu obyčejný text.
   const ctaText = editing ? (
-    contactOpen ? CLOSE_LABEL : ctaLabel
+    contactOpen ? closeLabel : ctaLabel
   ) : (
-    <TextMorph words={[ctaLabel, CLOSE_LABEL]} index={contactOpen ? 1 : 0} measure={false} />
+    <TextMorph words={[ctaLabel, closeLabel]} index={contactOpen ? 1 : 0} measure={false} />
   );
 
   return (
@@ -292,9 +295,9 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
       {/* Hover odkazů je efekt nadpisu (MeasureText), jen zmenšený: odkaz
           dostane rámeček s rozměrem a drobky a celý název zezelená. */}
       <MeasureText variant="nav" className={styles.navSlot}>
-        <nav className={styles.nav} aria-label="Hlavní navigace">
+        <nav className={styles.nav} aria-label={t({ cs: "Hlavní navigace", en: "Main navigation" })}>
           {visibleNavItems(showReviews).map((item) => (
-            <NavLink key={item.href} href={item.href} label={item.label} popup={item.popup} active={item === NAV_ITEMS[activeNav]} />
+            <NavLink key={item.href} href={item.href} label={t({ cs: item.label, en: item.en })} popup={item.popup} active={item === NAV_ITEMS[activeNav]} />
           ))}
         </nav>
       </MeasureText>
@@ -333,7 +336,7 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
         type="button"
         className={styles.menuButton}
         onClick={() => setMenuOpen(true)}
-        aria-label="Otevřít menu"
+        aria-label={t({ cs: "Otevřít menu", en: "Open menu" })}
         aria-expanded={menuOpen}
         aria-controls="site-menu"
         data-intro="menu"

@@ -6,6 +6,7 @@
 // web), jinak podle pořadí karty. Ve Studiu se nedá upravit — je to výzdoba.
 
 import type { CSSProperties } from "react";
+import { useT } from "@/lib/i18n";
 
 export type ServiceVisualKind = "ads" | "social" | "brand" | "web";
 
@@ -35,6 +36,7 @@ const Tag = ({ x, y, text }: { x: number; y: number; text: string }) => (
 );
 
 function Ads() {
+  const t = useT();
   return (
     <>
       {/* Story 9:16, post 4:5, čtverec a leaderboard — formáty jedné kampaně. */}
@@ -56,7 +58,7 @@ function Ads() {
 
       <rect x="266" y="92" width="112" height="112" rx="10" fill={FILL} stroke={LINE} />
       <text x="322" y="156" textAnchor="middle" fill={GREEN} fontSize="34" fontWeight="600" fontFamily="inherit">
-        −30 %
+        {t({ cs: "−30 %", en: "−30%" })}
       </text>
       <rect x="290" y="172" width="64" height="7" rx="3.5" fill={SNOW} opacity="0.5" />
       <Tag x={266} y={82} text="1080 × 1080" />
@@ -71,6 +73,7 @@ function Ads() {
 }
 
 function Social() {
+  const t = useT();
   const cells = Array.from({ length: 9 }, (_, i) => i);
   return (
     <>
@@ -104,13 +107,13 @@ function Social() {
       <g transform="translate(40 96)">
         <rect width="72" height="34" rx="17" fill={FILL} stroke={LINE} />
         <path d="M22 12c-3-4-9-2-9 3 0 4 9 9 9 9s9-5 9-9c0-5-6-7-9-3z" fill={GREEN} />
-        <text x="40" y="22" fill={SNOW} fontSize="12" fontFamily="inherit">2,4k</text>
+        <text x="40" y="22" fill={SNOW} fontSize="12" fontFamily="inherit">{t({ cs: "2,4k", en: "2.4k" })}</text>
       </g>
       <g transform="translate(292 150)">
         <rect width="80" height="34" rx="17" fill={FILL} stroke={LINE} />
         <circle cx="18" cy="17" r="7" fill="none" stroke={SNOW} />
         <path d="M14 17h8M18 13v8" stroke={SNOW} strokeWidth="1.4" />
-        <text x="32" y="22" fill={SNOW} fontSize="12" fontFamily="inherit">Sdílet</text>
+        <text x="32" y="22" fill={SNOW} fontSize="12" fontFamily="inherit">{t({ cs: "Sdílet", en: "Share" })}</text>
       </g>
       <g transform="translate(46 196)">
         <rect width="66" height="26" rx="13" fill={GREEN} />
@@ -121,6 +124,7 @@ function Social() {
 }
 
 function Brand() {
+  const t = useT();
   return (
     <>
       {/* Konstrukce značky: mřížka, kružnice, vodicí linky a znak. */}
@@ -142,22 +146,22 @@ function Brand() {
       ].map(([x, y], i) => (
         <circle key={i} cx={x} cy={y} r="3" fill={GREEN} />
       ))}
-      <Tag x={40} y={24} text="ZNAK · MŘÍŽKA 40" />
+      <Tag x={40} y={24} text={t({ cs: "ZNAK · MŘÍŽKA 40", en: "MARK · GRID 40" })} />
 
       {/* Barvy a písmo */}
       <g transform="translate(232 40)">
         <rect width="140" height="44" rx="10" fill={GREEN} />
         <rect y="54" width="140" height="44" rx="10" fill="rgba(var(--snow-rgb), 0.9)" />
         <rect y="108" width="140" height="44" rx="10" fill="rgba(var(--snow-rgb), 0.14)" stroke={LINE} />
-        <text x="12" y="27" fill="var(--charcoal)" fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">PRIMÁRNÍ</text>
-        <text x="12" y="81" fill="var(--charcoal)" fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">SVĚTLÁ</text>
-        <text x="12" y="135" fill={SNOW} fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">TMAVÁ</text>
+        <text x="12" y="27" fill="var(--charcoal)" fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">{t({ cs: "PRIMÁRNÍ", en: "PRIMARY" })}</text>
+        <text x="12" y="81" fill="var(--charcoal)" fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">{t({ cs: "SVĚTLÁ", en: "LIGHT" })}</text>
+        <text x="12" y="135" fill={SNOW} fontSize="11" fontWeight="600" letterSpacing="1" fontFamily="inherit">{t({ cs: "TMAVÁ", en: "DARK" })}</text>
       </g>
       <text x="232" y="250" fill={SNOW} fontSize="52" fontWeight="500" fontFamily="inherit">Aa</text>
       <rect x="312" y="218" width="60" height="6" rx="3" fill={SNOW} opacity="0.6" />
       <rect x="312" y="232" width="44" height="6" rx="3" fill={SNOW} opacity="0.35" />
       <rect x="40" y="222" width="160" height="40" rx="20" fill="none" stroke={LINE} />
-      <text x="120" y="247" textAnchor="middle" fill={SNOW} fontSize="12" letterSpacing="2" fontFamily="inherit">BRAND MANUÁL</text>
+      <text x="120" y="247" textAnchor="middle" fill={SNOW} fontSize="12" letterSpacing="2" fontFamily="inherit">{t({ cs: "BRAND MANUÁL", en: "BRAND MANUAL" })}</text>
     </>
   );
 }

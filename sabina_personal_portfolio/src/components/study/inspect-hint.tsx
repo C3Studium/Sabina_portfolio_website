@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { InspectContext, Inspector, useInspect } from "./inspector";
 import type { StudyImage } from "./content";
+import { useT } from "@/lib/i18n";
 import styles from "./inspect-hint.module.scss";
 
 /* ---------- Nastavení ---------- */
@@ -76,7 +77,7 @@ const randomSpot = (key: number): Spot => {
 export function InspectHint({
   image,
   disabled = false,
-  label = "Rozbalit detail",
+  label: labelProp,
   delay,
 }: {
   image: StudyImage;
@@ -86,6 +87,8 @@ export function InspectHint({
    *  štítky, které se zapnou až po stavbě obrázku (Proces). */
   delay?: number;
 }) {
+  const t = useT();
+  const label = labelProp ?? t({ cs: "Rozbalit detail", en: "Expand detail" });
   const open = useInspect();
   const ref = useRef<HTMLButtonElement>(null);
   const [spot, setSpot] = useState<Spot | null>(null);

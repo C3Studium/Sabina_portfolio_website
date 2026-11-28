@@ -7,14 +7,30 @@
 //
 // Import jen z `getStaticProps` / `getStaticPaths`. Komponenty si odsud smí vzít
 // jedině `import type`.
-import { readPublished, registerSources, seoOf, viewOf } from '@c3studium/valecms/server/site'
+// Typy obsahu do registru — bez nich čtení s `lang` neví, která pole se
+// překládají, a vlastní typy webu (statItem, processStep, briefStep, …) by
+// zůstaly česky („typ … není zaregistrovaný, překlad se nepoužije"). Každá
+// stránka čte přes `viewFrom` odsud, takže stačí tady; API routy ho mají samy.
+import '@c3studium/valecms/server/registerSchemas.js'
+import { languageOf, readPublished, registerSources, seoOf, viewOf } from '@c3studium/valecms/server/site'
 
 import { projectFrom } from './project-body.ts'
 import type { StudyContent } from '../../components/study/content'
 import type { PageSeo } from '@c3studium/valecms/server/site'
 
-/** Co si stránka přečetla z preview cookie: publikovaný web, koncept, nebo okamžik. */
-export type View = { draft: boolean; at: string | null }
+/**
+ * Co si stránka přečetla z preview cookie (publikovaný web, koncept, nebo
+ * okamžik) a v jakém jazyce. `lang` je null pro výchozí jazyk: základní řádek
+ * dokumentu JE čeština, takže se na překlady vůbec neptá (o dotaz míň).
+ */
+export type View = { draft: boolean; at: string | null; lang: string | null }
+
+type ViewContext = {
+    draftMode?: boolean
+    previewData?: unknown
+    /** `params.lang` stránek ve skryté složce `pages/[lang]` (src/proxy.ts). */
+    params?: Record<string, string | string[] | undefined> | null
+} | null | undefined
 
 /**
  * `viewOf` z kontextu `getStaticProps`. Do 0.1.50 deklarovala knihovna
@@ -22,7 +38,10 @@ export type View = { draft: boolean; at: string | null }
  * chtělo přetypování; od 0.1.51 sedí typ s během a tohle je jen pojmenování
  * na jednom místě, aby obě stránky projektů četly pohled stejně.
  */
-export const viewFrom = (context: { draftMode?: boolean; previewData?: unknown } | null | undefined): View => viewOf(context)
+export const viewFrom = (context: ViewContext): View => {
+    const code = languageOf(context?.params?.lang)
+    return { ...viewOf(context), lang: code && code !== languageOf(null) ? code : null }
+}
 
 /** Obrázek, jak ho vrací `imageValue`: `src` i `url` je tatáž adresa. */
 export type ProjectImage = {

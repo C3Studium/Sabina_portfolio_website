@@ -16,6 +16,7 @@ import { useIntroAt, useIntroRan } from "@/motion/intro/useIntroAt";
 import { useGate } from "@/motion/LoadProvider";
 import { usePerformance } from "@/providers/PerformanceProvider";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import Image from "next/image";
 import Link from "next/link";
 import SwipeHint from "@/components/common/swipe-hint";
@@ -83,6 +84,7 @@ function Shot({ image }: { image: Img }) {
 /* ---------------------------------------------------------- úvod ----- */
 
 export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projects?: Project[] | null }) {
+  const t = useT();
   const rows = hasLines(copy?.labels) && copy.labels.length >= FALLBACK_ROWS.length ? copy.labels.slice(0, FALLBACK_ROWS.length) : FALLBACK_ROWS;
   const portrait = picture(copy?.portrait, FALLBACK_PORTRAIT);
   const list = (projects ?? []).filter((project) => project.cover?.src);
@@ -126,7 +128,7 @@ export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projec
   const editing = inStudio();
   return (
     <>
-      <section className={`${styles.section} ${styles.hero}`} aria-label="Úvod" data-scroll-label="Úvod">
+      <section className={`${styles.section} ${styles.hero}`} aria-label={t({ cs: "Úvod", en: "Home" })} data-scroll-label={t({ cs: "Úvod", en: "Home" })}>
         {!editing && (
           <IntroBanners
             sources={cards.map((card) => card.image.src)}
@@ -148,8 +150,8 @@ export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projec
         </h1>
         <Picture ref={portraitRef} image={portrait} className={styles.portrait} sizes="(max-width: 600px) 70vw, 35vw" />
       </section>
-      <section className={styles.section} aria-label="Ukázky prací" data-scroll-label="Ukázky prací">
-        <Kicker>Ukázky prací</Kicker>
+      <section className={styles.section} aria-label={t({ cs: "Ukázky prací", en: "Work samples" })} data-scroll-label={t({ cs: "Ukázky prací", en: "Work samples" })}>
+        <Kicker>{t({ cs: "Ukázky prací", en: "Work samples" })}</Kicker>
         {/* Plátno přes celou šířku obrazovky, ohyb čočky leží za okraji. */}
         <div className={styles.galleryClip}>
         <div className={styles.gallery} data-cursor="drag">
@@ -177,10 +179,10 @@ export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projec
         <div className={styles.galleryBar}>
           <FlexCaption item={items[active]} index={active} total={items.length} align="end" />
           <span className={styles.galleryNav}>
-            <button type="button" className={`${styles.navButton} ${styles.isBack}`} aria-label="Předchozí projekt" onClick={() => controls.current?.previous()}>
+            <button type="button" className={`${styles.navButton} ${styles.isBack}`} aria-label={t({ cs: "Předchozí projekt", en: "Previous project" })} onClick={() => controls.current?.previous()}>
               <Arrow />
             </button>
-            <button type="button" className={styles.navButton} aria-label="Další projekt" onClick={() => controls.current?.next()}>
+            <button type="button" className={styles.navButton} aria-label={t({ cs: "Další projekt", en: "Next project" })} onClick={() => controls.current?.next()}>
               <Arrow />
             </button>
           </span>
@@ -194,7 +196,7 @@ export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projec
           ))}
         </ul>
         <Link href="/projects" className={styles.more}>
-          Všechny projekty
+          {t({ cs: "Všechny projekty", en: "All projects" })}
           <Arrow />
         </Link>
       </section>
@@ -205,6 +207,7 @@ export function HeroStacked({ copy, projects }: { copy?: HeroCopy | null; projec
 /* ---------------------------------------------------------- služby --- */
 
 export function InfoStacked({ copy, stack, stats, services }: { copy?: InfoCopy | null; stack?: StackItem[] | null; stats?: StatItem[] | null; services?: Service[] | null }) {
+  const t = useT();
   const heading = hasLines(copy?.heading?.lines) ? copy!.heading!.lines! : INFO_FALLBACK.heading;
   const lead = text(copy?.lead, INFO_FALLBACK.lead);
   const toolsLabel = text(copy?.toolsLabel, INFO_FALLBACK.toolsLabel);
@@ -213,8 +216,8 @@ export function InfoStacked({ copy, stack, stats, services }: { copy?: InfoCopy 
   const statList = statsOf(stats);
   const cards = or(services, FALLBACK_SERVICES);
   return (
-    <section id="sluzby" className={styles.section} aria-label="Služby" data-scroll-label="Služby">
-      <Kicker>Služby</Kicker>
+    <section id="sluzby" className={styles.section} aria-label={t({ cs: "Služby", en: "Services" })} data-scroll-label={t({ cs: "Služby", en: "Services" })}>
+      <Kicker>{t({ cs: "Služby", en: "Services" })}</Kicker>
       <h2 className={styles.heading}>
         <Lines lines={heading} markClass={styles.green} />
       </h2>
@@ -224,7 +227,7 @@ export function InfoStacked({ copy, stack, stats, services }: { copy?: InfoCopy 
         {cards.map((service, i) => (
           <li key={service.title + i} className={styles.service}>
             <p className={styles.serviceTop}>
-              <b>{cardNumber(service, i)}</b> {cardLabelOf(service)}
+              <b>{cardNumber(service, i)}</b> {cardLabelOf(service, t)}
             </p>
             <h3>{service.title}</h3>
             {service.lead ? <p className={styles.text}>{service.lead}</p> : null}
@@ -289,6 +292,7 @@ function StepStrip({ images }: { images: Img[] }) {
 }
 
 export function ProcessStacked({ copy, steps: docs }: { copy?: ProcessCopy | null; steps?: ProcessStep[] | null }) {
+  const t = useT();
   const F = PROCESS_FALLBACK;
   const labels = hasLines(copy?.labels) ? copy!.labels! : null;
   const heading = labels && labels.length >= F.heading.length ? labels.slice(0, F.heading.length) : F.heading;
@@ -353,7 +357,7 @@ export function ProcessStacked({ copy, steps: docs }: { copy?: ProcessCopy | nul
                 </dl>
               ) : null}
               {palette.length ? (
-                <ul className={styles.palette} aria-label="Paleta barev">
+                <ul className={styles.palette} aria-label={t({ cs: "Paleta barev", en: "Color palette" })}>
                   {palette.map((color, k) => (
                     <li key={color + k} style={{ background: color }} />
                   ))}
@@ -374,10 +378,11 @@ export function ProcessStacked({ copy, steps: docs }: { copy?: ProcessCopy | nul
 // FlexCarousel). Bez nástupu — stojí rovnou postavené: průběh skočí na 1
 // hned po připojení (skokem, ne animací; CTA reaguje na změnu hodnoty).
 export function CtaPhone({ copy, references, projects = null, words, showReviews = true }: { copy?: CtaCopy | null; references?: Reference[] | null; projects?: Project[] | null; words?: HeroWord[] | null; showReviews?: boolean }) {
+  const t = useT();
   const progress = useMotionValue(0);
   useEffect(() => progress.set(1), [progress]);
   return (
-    <section id="spoluprace" className={styles.ctaFull} aria-label="Spolupráce" data-scroll-label="Spolupráce">
+    <section id="spoluprace" className={styles.ctaFull} aria-label={t({ cs: "Spolupráce", en: "Collaboration" })} data-scroll-label={t({ cs: "Spolupráce", en: "Collaboration" })}>
       <Cta copy={copy} references={references} projects={projects} words={words} progress={progress} instant showReviews={showReviews} />
     </section>
   );

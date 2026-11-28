@@ -1,0 +1,27 @@
+// Vzhled oken knihovny proměnnými (valecms language.module.scss) — stejná
+// karta jako lišta cookies (providers/CookieBanner): sněhová, uhlový text,
+// uhlové hlavní tlačítko. Uhlová jen na světlém (lib/palette.ts).
+.chooser {
+  --valecms-lang-bg: var(--snow);
+  --valecms-lang-fg: var(--charcoal);
+  --valecms-lang-muted: rgba(var(--charcoal-rgb, 22, 24, 29), 0.6);
+  --valecms-lang-border: rgba(var(--charcoal-rgb, 22, 24, 29), 0.18);
+  --valecms-lang-accent: var(--charcoal);
+  --valecms-lang-accent-fg: var(--snow);
+  --valecms-lang-radius: 12px;
+  // Nad stránkou, pod závojem přechodu a pod kontaktním modalem.
+  --valecms-lang-z: 9998;
+  border: 1px solid rgba(var(--charcoal-rgb, 22, 24, 29), 0.12);
+  font-family: inherit;
+}
+
+// Přepínač: písmo a barvu bere z okolí (patička sněhová, menu podle tématu);
+// aktivní jazyk zelený místo podtržení — jako aktivní odkaz menu.
+.switcher {
+  letter-spacing: 0.08em;
+
+  button[aria-current="true"] {
+    color: var(--green);
+    text-decoration: none;
+  }
+}

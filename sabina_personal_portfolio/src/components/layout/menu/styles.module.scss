@@ -38,6 +38,13 @@ $pad: clamp(1.25rem, 6vw, 3.5rem);
   min-height: 3rem;
 }
 
+// Přepínač jazyka mezi štítkem a křížkem, přitažený ke křížku.
+.lang {
+  margin-left: auto;
+  margin-right: 0.75rem;
+  font-size: 0.85rem;
+}
+
 .eyebrow {
   display: flex;
   align-items: center;

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { editableDoc, editableIn } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import DepthRibbon, { type DepthRibbonHandle, type DepthRibbonItem } from "@/components/3D/DepthRibbon";
 import ScrollPlaceholder from "@/components/common/scroll-placeholder";
 import { openContact } from "@/components/layout/contact-modal/open";
@@ -127,6 +128,7 @@ export const labelText = (value: string | undefined, fallback: string) =>
   (typeof value === "string" && value.trim()) || fallback;
 
 export default function HeroList({ copy = null, labels = null, projects = null }: Props) {
+  const t = useT();
   const editLabels = editableIn(labels?.docId ?? null);
   const list = projectsOrFallback(projects);
   // Dokument zadaný jednou, ne u každé anotace zvlášť. Mimo Studio je `docId`
@@ -200,7 +202,7 @@ export default function HeroList({ copy = null, labels = null, projects = null }
               className={styles.hintButton}
               // Stránka nescrolluje — šipka posune scénu na další projekt,
               // stejně jako kolečko („Objevujte posunutím").
-              aria-label="Posunout na další projekt"
+              aria-label={t({ cs: "Posunout na další projekt", en: "Go to the next project" })}
               onClick={() => ribbon.current?.step(1)}
             >
               <ArrowDownIcon />
@@ -281,7 +283,7 @@ export default function HeroList({ copy = null, labels = null, projects = null }
         <button
           type="button"
           className={styles.pagerButton}
-          aria-label="Předchozí projekt"
+          aria-label={t({ cs: "Předchozí projekt", en: "Previous project" })}
           onClick={() => ribbon.current?.step(-1)}
         >
           <span className={styles.isBack}>
@@ -291,7 +293,7 @@ export default function HeroList({ copy = null, labels = null, projects = null }
         <button
           type="button"
           className={`${styles.pagerButton} ${styles.isNext}`}
-          aria-label="Další projekt"
+          aria-label={t({ cs: "Další projekt", en: "Next project" })}
           onClick={() => ribbon.current?.step(1)}
         >
           <ArrowIcon />

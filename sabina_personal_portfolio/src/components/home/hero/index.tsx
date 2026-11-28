@@ -5,6 +5,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } 
 import { useRefRegistry } from "@/providers/RefContext";
 import { editable, editableIn, editableDoc } from "@c3studium/valecms/edit";
 import { inStudio } from "@/lib/editing";
+import { useT } from "@/lib/i18n";
 import { rememberProjectName } from "@/lib/project-names";
 import type { Project } from "@/lib/site/projects";
 import { usePerformance } from "@/providers/PerformanceProvider";
@@ -200,6 +201,7 @@ export default function Hero({
   /** Zelená slova nadpisu v pořadí (dokumenty `heroWord`); bez nich záloha. */
   words?: Word[] | null;
 }) {
+  const t = useT();
   const containerRef = useRef<HTMLElement>(null);
   // Částicová vrstva si podle tohohle prvku měří svůj box z DOMu.
   const portraitRef = useRef<HTMLImageElement>(null);
@@ -537,7 +539,7 @@ export default function Hero({
       ref={containerRef}
       className={styles.container}
       data-cursor={sceneGone ? "user" : undefined}
-      data-scroll-label="Úvod"
+      data-scroll-label={t({ cs: "Úvod", en: "Home" })}
     >
       <div className={styles.sticky}>
         <motion.div className={styles.track} style={{ x }}>
@@ -907,7 +909,7 @@ export default function Hero({
                 <button
                   type="button"
                   className={`${styles.galleryNavButton} ${styles.isBack}`}
-                  aria-label="Předchozí ukázka"
+                  aria-label={t({ cs: "Předchozí ukázka", en: "Previous sample" })}
                   onClick={() => galleryControls.current?.previous()}
                 >
                   <ArrowIcon />
@@ -915,7 +917,7 @@ export default function Hero({
                 <button
                   type="button"
                   className={styles.galleryNavButton}
-                  aria-label="Další ukázka"
+                  aria-label={t({ cs: "Další ukázka", en: "Next sample" })}
                   onClick={() => galleryControls.current?.next()}
                 >
                   <ArrowIcon />

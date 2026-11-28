@@ -31,6 +31,7 @@ import {
 } from "framer-motion";
 import { useRefRegistry, type RefTarget, type SnapRect } from "@/providers/RefContext";
 import DesignCursor from "@/components/common/design-cursor";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 // Tíha teček.
@@ -64,8 +65,8 @@ const SPLIT_SCALE = 0.6;
 
 // Oblasti s jiným kurzorem a jejich jmenovky.
 const REGION = "[data-cursor]";
-const USER_NAME = "Vy";
-const DRAG_LABEL = "Táhnout";
+const USER_NAME = { cs: "Vy", en: "You" };
+const DRAG_LABEL = { cs: "Táhnout", en: "Drag" };
 // O kolik se tečky nad scénou rozestoupí od myši (px, do každého rohu).
 const DRAG_SPREAD = 11;
 
@@ -130,6 +131,7 @@ const elementRect = (target: RefTarget): SnapRect => {
 
 export default function Cursor() {
   const registry = useRefRegistry();
+  const t = useT();
   // Čtyři tečky, vytvořené jednou. `springValue` není hook, takže je jde
   // vyrobit v poli — hooky v cyklu by pravidla Reactu nedovolila.
   const [dots] = useState(() => CORNERS.map(createDot));
@@ -324,7 +326,7 @@ export default function Cursor() {
         x={arrow.x}
         y={arrow.y}
         opacity={visible && (user || drag) ? 1 : 0}
-        morph={{ words: [DRAG_LABEL, USER_NAME], index: drag ? 0 : 1 }}
+        morph={{ words: [t(DRAG_LABEL), t(USER_NAME)], index: drag ? 0 : 1 }}
         arrow={false}
         size={drag ? "large" : "normal"}
         tone={drag ? "accent" : "light"}

@@ -19,6 +19,7 @@ import { Digits } from "./caption";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import type { MotionValue } from "framer-motion";
+import { useT } from "@/lib/i18n";
 import {
   BEND_PRESETS,
   createFlexCarousel,
@@ -195,6 +196,7 @@ export default function FlexCarousel({
 
   const base = BEND_PRESETS[preset] ?? BEND_PRESETS.liquid;
   const list = items;
+  const t = useT();
   const itemsKey = list.map((item) => item.src).join("|");
 
   // Každý render přepíše, co engine čte; engine si to vyzvedne v příštím
@@ -305,7 +307,7 @@ export default function FlexCarousel({
   }, [controlsRef]);
 
   const current = list[active] || list[0];
-  const label = current ? current.title || current.alt || `Ukázka ${active + 1}` : "";
+  const label = current ? current.title || current.alt || `${t({ cs: "Ukázka", en: "Sample" })} ${active + 1}` : "";
 
 
   return (
@@ -320,7 +322,7 @@ export default function FlexCarousel({
       }
       role="region"
       aria-roledescription="carousel"
-      aria-label="Ukázky prací"
+      aria-label={t({ cs: "Ukázky prací", en: "Work samples" })}
       tabIndex={0}
     >
       {/* Studio: neviditelné boxy s anotací nad kartami (viz editTarget). */}
@@ -358,7 +360,7 @@ export default function FlexCarousel({
         </div>
       ) : null}
       <div className={styles.live} aria-live="polite" aria-atomic="true">
-        {`${label}, ${active + 1} z ${list.length}`}
+        {`${label}, ${active + 1} ${t({ cs: "z", en: "of" })} ${list.length}`}
       </div>
     </div>
   );

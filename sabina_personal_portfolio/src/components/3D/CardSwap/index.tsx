@@ -33,6 +33,7 @@ import {
 import styles from "./styles.module.scss";
 import { INK, SNOW, SNOW_RGB } from "@/lib/palette";
 import { isWebKit } from "@/lib/device";
+import { useT } from "@/lib/i18n";
 
 const noSubscribe = () => () => {};
 
@@ -253,6 +254,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
     },
     ref,
   ) => {
+    const t = useT();
     const rootRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
     // Safari / iOS (lib/device isWebKit): na serveru i v prvním renderu false,
@@ -987,7 +989,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
-        aria-label="Karty"
+        aria-label={t({ cs: "Karty", en: "Cards" })}
         onKeyDown={onKeyDown}
         data-theme={theme}
         // Safari / iOS: bez drahého skla (styles — [data-webkit]).

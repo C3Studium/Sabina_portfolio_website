@@ -3,6 +3,7 @@
 // s šipkou, která poskakuje, dokud návštěvník poprvé netáhne (27. 11. 2026 —
 // přání klientky: „ať vědí, že bannerů je víc"). Jen pro víc než jedno dílo.
 import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useT } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -17,7 +18,9 @@ type SwipeHintProps = {
   className?: string;
 };
 
-export default function SwipeHint({ scroller, count, label = "Táhněte do strany", className }: SwipeHintProps) {
+export default function SwipeHint({ scroller, count, label: labelProp, className }: SwipeHintProps) {
+  const t = useT();
+  const label = labelProp ?? t({ cs: "Táhněte do strany", en: "Swipe sideways" });
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [moved, setMoved] = useState(false);

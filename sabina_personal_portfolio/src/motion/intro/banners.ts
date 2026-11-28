@@ -34,6 +34,7 @@ import { createLayered, loadLayers, type Layered } from "./layered";
 import { BANNERS } from "./timeline";
 import { viewFrame } from "@/lib/fluid";
 import { SNOW } from "@/lib/palette";
+import type { Lang } from "@/lib/i18n";
 
 /* ---------- Nastavení ---------- */
 
@@ -60,6 +61,10 @@ const ratioLabel = (aspect: number) =>
 /** Slova ze sazby — vybere se jich pár náhodně. */
 // Sdílí je i DepthRibbon (glyfy při posunu na stránce Projekty).
 export const WORDS = ["Aa", "Kerning", "Baseline", "Grid", "CMYK", "300 DPI", "Bleed 3 mm", "Layout", "Branding", "#BEC948", "Typografie", "Vizuál"];
+// Anglická stránka: česká slova anglicky, ostatní jsou z oboru a platí v obou.
+const WORDS_EN: Record<string, string> = { Typografie: "Typography", Vizuál: "Visual" };
+/** Slova ze sazby v jazyce stránky. */
+export const wordsIn = (lang: Lang) => (lang === "en" ? WORDS.map((word) => WORDS_EN[word] ?? word) : WORDS);
 export const SHAPES = ["circle", "square", "triangle", "pen"] as const;
 type ShapeKind = (typeof SHAPES)[number];
 
@@ -138,6 +143,8 @@ export type BannersOptions = {
    * portrétu (×1,15) a středu na něm. Na výšku jako pozadí celé obrazovky.
    */
   across?: number;
+  /** Jazyk stránky (slova ze sazby). */
+  lang?: Lang;
 };
 
 export function createBanners(
@@ -188,7 +195,7 @@ export function createBanners(
     Promise.all(settled).then(() => undefined),
     new Promise<void>((resolve) => window.setTimeout(resolve, 3000)),
   ]);
-  const words = shuffle(WORDS).slice(0, 4);
+  const words = shuffle(wordsIn(options.lang ?? "cs")).slice(0, 4);
   const shapes = shuffle([...SHAPES]).slice(0, 3);
 
   let dpr = 1;
