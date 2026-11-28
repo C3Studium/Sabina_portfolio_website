@@ -150,7 +150,16 @@ const link: MeasureSettings = {
   ink: undefined,
 };
 
-const PRESETS = { headline, nav, link, cta, brand } satisfies Record<string, MeasureSettings>;
+// Jazyk v hlavičce (layout/language): rámeček odkazů navigace kolem tlačítka
+// „CS ▾" — 4 px kolem, přesně jako rohy kurzoru (useCursorButtons). Tlačítko
+// kreslí knihovna; má jen `data-measure-frame`, text zůstává v DOMu
+// a zezelenání dělá CSS.
+const lang: MeasureSettings = {
+  ...nav,
+  framePad: 4,
+};
+
+const PRESETS = { headline, nav, link, cta, brand, lang } satisfies Record<string, MeasureSettings>;
 
 export type MeasureVariant = keyof typeof PRESETS;
 
@@ -176,7 +185,7 @@ type MeasureTextProps = {
    * chvíle např. pro výměnu slov přes TextMorph (common/text-morph).
    */
   onGlance?: () => void;
-  /** Sada nastavení: "headline" (nadpis hera), "nav" (odkazy menu), "cta" (tlačítko), "brand" (logo), "link" (odkazy patičky). */
+  /** Sada nastavení: "headline" (nadpis hera), "nav" (odkazy menu), "cta" (tlačítko), "brand" (logo), "link" (odkazy patičky), "lang" (jazyk v hlavičce). */
   variant?: MeasureVariant;
   /** Smí běžet samostatný pohled? Např. `false` během preloaderu, `true` po něm. */
   sweep?: boolean;
