@@ -1,18 +1,28 @@
-// Vzhled oken knihovny proměnnými (valecms language.module.scss) — stejná
-// karta jako lišta cookies (providers/CookieBanner): sněhová, uhlový text,
-// uhlové hlavní tlačítko. Uhlová jen na světlém (lib/palette.ts).
-.chooser {
-  --valecms-lang-bg: var(--snow);
-  --valecms-lang-fg: var(--charcoal);
-  --valecms-lang-muted: rgba(var(--charcoal-rgb, 22, 24, 29), 0.6);
-  --valecms-lang-border: rgba(var(--charcoal-rgb, 22, 24, 29), 0.18);
-  --valecms-lang-accent: var(--charcoal);
-  --valecms-lang-accent-fg: var(--snow);
-  --valecms-lang-radius: 12px;
-  // Nad stránkou, pod závojem přechodu a pod kontaktním modalem.
-  --valecms-lang-z: 9998;
-  border: 1px solid rgba(var(--charcoal-rgb, 22, 24, 29), 0.12);
-  font-family: inherit;
+// Jazyk v hlavičce (valecms LanguageMenu): tlačítko jako odkazy navigace,
+// výběr jako box výzvy vedle něj — tmavý, sněhový text, zelená nabídka
+// (jako lišta s výzvou na telefonu). Proměnné: valecms language.module.scss.
+.menu {
+  --valecms-lang-bg: rgb(52 52 48 / 0.96);
+  --valecms-lang-fg: var(--snow);
+  --valecms-lang-muted: rgb(255 255 255 / 0.55);
+  --valecms-lang-border: rgb(255 255 255 / 0.1);
+  --valecms-lang-hover: rgb(255 255 255 / 0.08);
+  --valecms-lang-accent: var(--green);
+  --valecms-lang-accent-fg: var(--charcoal);
+  --valecms-lang-radius: 5px;
+
+  > button {
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    transition: color 0.22s ease;
+
+    &:hover:not(:disabled),
+    &[aria-expanded="true"] {
+      color: var(--green);
+      background: none;
+    }
+  }
 }
 
 // Přepínač: písmo a barvu bere z okolí (patička sněhová, menu podle tématu);

@@ -156,6 +156,20 @@ $intro-in: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
+// Vpravo jazyk (language/SiteLanguageMenu) a výzva vedle sebe.
+.endSlot {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-shrink: 0;
+}
+
+.langSlot {
+  display: flex;
+  color: var(--snow);
+  transition: opacity $intro-in;
+}
+
 // Od přesunu do layoutu je to <button> (otevírá modal), ne odkaz —
 // proto reset rámečku, kurzoru a písma, které si button nedědí.
 .cta {
@@ -337,7 +351,7 @@ $roll: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     margin-left: 0;
   }
 
-  .ctaSlot {
+  .endSlot {
     grid-area: 1 / 3;
     justify-self: end;
   }
@@ -361,9 +375,15 @@ $roll: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 // Telefon na výšku: značka, výzva (jen šipka) a menu se musí vejít vedle
 // sebe i na 360px — menší značka a dvě stejné čtvercové tlačítka.
 @media (max-width: 599.98px) and (orientation: portrait) {
+  // Značka | jazyk | menu — jazyk těsně vedle menu, ne uprostřed.
   .header {
     gap: 0.6rem;
     padding-inline: 4vw;
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .endSlot {
+    grid-area: 1 / 2;
   }
 
   .brand {
@@ -527,6 +547,15 @@ $roll: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   .cta {
     gap: fluid(0.85rem);
     padding: fluid(1rem) fluid(1.35rem);
+    font-size: fluid(1rem, null, 11px);
+  }
+
+  .endSlot {
+    gap: fluid(1.5rem);
+  }
+
+  // Tlačítko jazyka velké jako odkazy navigace.
+  .langSlot > div > button {
     font-size: fluid(1rem, null, 11px);
   }
 

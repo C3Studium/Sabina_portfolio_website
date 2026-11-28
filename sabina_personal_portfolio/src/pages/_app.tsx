@@ -17,7 +17,7 @@ import Stats from "@/components/common/stats";
 import Scrollbar from "@/components/common/scrollbar";
 import { withStudio } from "@c3studium/valecms";
 import { DEFAULT_LANG, LangProvider, LangRoot, isLang, pagePath } from "@/lib/i18n";
-import { SiteLanguageChooser, useChosenLanguage } from "@/components/layout/language";
+import { useChosenLanguage } from "@/components/layout/language";
 import type { GlobalCopy } from "@/lib/site/globals";
 import { isScenePage } from "@/lib/scene-pages";
 import Preloader from "@/motion/Preloader";
@@ -221,8 +221,6 @@ function App({ Component, pageProps, router }: AppProps) {
         copy={globals?.contact}
         brief={globals?.brief ?? null}
       />
-      {/* Otázka na jazyk po úvodu (jen dokud návštěvník nevybral). */}
-      <SiteLanguageChooser />
     </div>
     </SeoProvider>
     </LangProvider>

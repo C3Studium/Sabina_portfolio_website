@@ -15,6 +15,7 @@ import { usePagePath, useT } from "@/lib/i18n";
 import { NAV_ITEMS, currentNavIndex, visibleNavItems } from "../nav-items";
 import { MENU_OPEN_EVENT, openSection, type SectionKey } from "../section-popup/open";
 import Menu from "../menu";
+import { SiteLanguageMenu } from "../language";
 import { frameThrottle } from "@/lib/frame-throttle";
 import styles from "./styles.module.scss";
 
@@ -302,6 +303,13 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
         </nav>
       </MeasureText>
 
+      {/* Jazyk a výzva vpravo spolu. Jazyk naskočí při úvodu jako odkaz
+          (`data-intro="link"`); na telefonu, kde výzva odjede do lišty dole,
+          zůstane vedle tlačítka menu. */}
+      <div className={styles.endSlot}>
+      <div className={styles.langSlot} data-intro="link">
+        <SiteLanguageMenu />
+      </div>
       <MeasureText variant="cta" className={styles.ctaSlot}>
       <button
         ref={ctaRef}
@@ -331,6 +339,7 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
         </span>
       </button>
       </MeasureText>
+      </div>
 
       <button
         type="button"
