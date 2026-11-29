@@ -42,11 +42,10 @@ loadEnvFile()
 const write = process.argv.includes('--write')
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7)
 
-const { getAdminClient } = await import('@c3studium/valecms/server/supabaseAdmin.js')
+const cms = await import('./db.mjs')
 const { createMediaRepository, createStorageFromEnv } = await import('@c3studium/valecms/server')
 
-const client = getAdminClient()
-const media = createMediaRepository({ client, storage: createStorageFromEnv() })
+const media = createMediaRepository({ storage: createStorageFromEnv() })
 
 /* --------------------------------------------------------------- díla -- */
 
@@ -84,7 +83,7 @@ const formatOf = (w, h) => (w === h ? 'Čtverec' : h / w > 1.6 ? 'Story' : 'Post
 const ref = (row, alt) => ({ id: row.id, url: row.url, alt: row.alt || alt || '', width: row.width, height: row.height })
 
 // Knihovna médií: podle id, nebo podle části názvu souboru (bez archivu).
-const { data: library, error: mediaError } = await client.from('cms_media').select('id, url, alt, width, height, path').is('archived_at', null)
+const { data: library, error: mediaError } = await cms.activeMedia()
 if (mediaError) {
     console.error('Čtení knihovny médií selhalo:', mediaError.message)
     process.exit(1)
@@ -166,7 +165,7 @@ const empty = (v) => v === undefined || v === null || v === '' || (Array.isArray
 
 /* ------------------------------------------------------------ dokumenty -- */
 
-const { data: rows, error } = await client.from('cms_document').select('id, data, draft, status').eq('type', 'project')
+const { data: rows, error } = await cms.documentsOfType('project')
 if (error) {
     console.error('Čtení selhalo:', error.message)
     process.exit(1)
@@ -205,7 +204,7 @@ for (const doc of rows) {
     if (!changed.length) continue
     writes += 1
     if (!write) continue
-    const { error: updateError } = await client.from('cms_document').update({ data: next, updated_at: new Date().toISOString() }).eq('id', doc.id)
+    const { error: updateError } = await cms.updateData(doc.id, next)
     if (updateError) {
         console.error(`  ✗ ${updateError.message}`)
         failed += 1

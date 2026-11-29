@@ -53,11 +53,10 @@ const write = process.argv.includes('--write')
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7)
 
 // Po načtení env, protože klient si klíče bere z process.env při vzniku.
-const { getAdminClient } = await import('@c3studium/valecms/server/supabaseAdmin.js')
+const cms = await import('./db.mjs')
 const { createMediaRepository, createStorageFromEnv } = await import('@c3studium/valecms/server')
 
-const client = getAdminClient()
-const media = createMediaRepository({ client, storage: createStorageFromEnv() })
+const media = createMediaRepository({ storage: createStorageFromEnv() })
 
 /* ------------------------------------------------------------ seed soubory -- */
 
@@ -116,7 +115,7 @@ const resolveImages = async (value, plan) => {
 
 /* --------------------------------------------------------------- dokumenty -- */
 
-const { data: existing, error: readError } = await client.from('cms_document').select('id, type, status, data').limit(1000)
+const { data: existing, error: readError } = await cms.allDocuments()
 if (readError) {
     console.error('Čtení selhalo:', readError.message)
     console.error('Jsou migrace puštěné? `pnpm run cms:migrate`')
@@ -146,10 +145,7 @@ for (const name of files) {
         console.log(`  + ${body.key} (${type})${plan.length ? ` · obrázky: ${plan.length}` : ''}`)
 
         if (!write) continue
-        const now = new Date().toISOString()
-        const { error } = await client
-            .from('cms_document')
-            .insert({ type, status: 'published', data: resolved, published_at: now })
+        const { error } = await cms.insertPublished(type, resolved)
         if (error) { console.error(`  ✗ ${body.key} — ${error.message}`); failed += 1 }
     }
 }

@@ -16,6 +16,7 @@ import Cursor from "@/components/common/cursor";
 import Stats from "@/components/common/stats";
 import Scrollbar from "@/components/common/scrollbar";
 import { withStudio } from "@c3studium/valecms";
+import LiveRefresh from "@c3studium/valecms/live";
 import { DEFAULT_LANG, LangProvider, LangRoot, isLang, pagePath } from "@/lib/i18n";
 import { useChosenLanguage } from "@/components/layout/language";
 import type { GlobalCopy } from "@/lib/site/globals";
@@ -187,6 +188,8 @@ function App({ Component, pageProps, router }: AppProps) {
       <Cursor />
       {/* `?stats=1`: čísla o plynulosti do rohu (hlášení z Macu). */}
       <Stats />
+      {/* Po publikování ve Studiu se otevřená stránka obnoví sama (bez znovunačtení). */}
+      <LiveRefresh />
       <Header
         onContactClick={() => setContactOpen(true)}
         onContactClose={() => setContactOpen(false)}

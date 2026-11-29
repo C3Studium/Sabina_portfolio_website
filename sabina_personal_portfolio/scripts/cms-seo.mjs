@@ -29,11 +29,10 @@ for (const name of ['.env.local', '.env']) {
 
 const write = process.argv.includes('--write')
 const { SEO_FALLBACK: seo } = await import('../src/lib/seo.ts')
-const { getAdminClient } = await import('@c3studium/valecms/server/supabaseAdmin.js')
+const cms = await import('./db.mjs')
 const { createMediaRepository, createStorageFromEnv } = await import('@c3studium/valecms/server')
 
-const client = getAdminClient()
-const media = createMediaRepository({ client, storage: createStorageFromEnv() })
+const media = createMediaRepository({ storage: createStorageFromEnv() })
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml' }
 
 const upload = async (img) => {
@@ -50,7 +49,7 @@ const upload = async (img) => {
     }
 }
 
-const { data: rows, error } = await client.from('cms_document').select('id').eq('type', 'siteSeo').limit(1)
+const { data: rows, error } = await cms.documentsOfType('siteSeo')
 if (error) {
     console.error('Čtení selhalo:', error.message)
     process.exitCode = 1
@@ -74,7 +73,7 @@ if (error) {
             appleIcon: await upload(seo.appleIcon),
             themeColor: seo.themeColor,
         }
-        const { error: insertError } = await client.from('cms_document').insert({ type: 'siteSeo', status: 'published', data, published_at: new Date().toISOString() })
+        const { error: insertError } = await cms.insertPublished('siteSeo', data)
         if (insertError) {
             console.error('Zápis selhal:', insertError.message)
             process.exitCode = 1

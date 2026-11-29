@@ -13,10 +13,9 @@ const NEW_EMAIL = 'sabina@sgrafika.cz'
 const MAIL_INDEX = 3
 const write = process.argv.includes('--write')
 
-const { getAdminClient } = await import('@c3studium/valecms/server/supabaseAdmin.js')
-const client = getAdminClient()
+const cms = await import('./db.mjs')
 
-const { data: rows, error } = await client.from('cms_document').select('id, type, status, data').eq('type', 'siteCopy').limit(1000)
+const { data: rows, error } = await cms.documentsOfType('siteCopy')
 if (error) {
     console.error('Čtení selhalo:', error.message)
     process.exit(1)
@@ -43,7 +42,7 @@ if (!write) {
     process.exit(0)
 }
 const next = { ...doc.data, items: items.map((it, i) => (i === MAIL_INDEX ? { ...it, value: NEW_EMAIL } : it)) }
-const { error: updateError } = await client.from('cms_document').update({ data: next }).eq('id', doc.id)
+const { error: updateError } = await cms.updateData(doc.id, next)
 if (updateError) {
     console.error('Zápis selhal:', updateError.message)
     process.exit(1)
