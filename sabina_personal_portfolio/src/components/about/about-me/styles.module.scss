@@ -922,9 +922,12 @@ $card-line: rgba(var(--snow-rgb), 0.12);
     font-size: 4.1vw;
   }
 
+  // Celá postava v obraze (fotka má průhledné okraje, postava zabírá
+  // 13–93 % její šířky). Výška ve vw jako písmo vedle — poloha vůči textu
+  // je tak stejná na každém telefonu i v okně s lištami (Messenger).
   .portrait {
-    right: -24vw;
-    height: 46vh;
+    right: -2vw;
+    height: 90vw;
   }
 
   .bannerArea {
