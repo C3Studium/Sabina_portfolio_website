@@ -1269,8 +1269,10 @@ export default function Process({
     >
       {/* Odkaz „Spolupráce" v menu: místo ve scrollu, kde dorazí CTA. Pro
           posuvník stránky je to samostatná sekce (CTA je jen animačně
-          poslední dlaždice dolly, obsahově vlastní sekce). */}
-      {cta ? (
+          poslední dlaždice dolly, obsahově vlastní sekce). V okně sekce ne:
+          okno se nescrolluje, kotva by ho natáhla na ~20 obrazovek prázdna
+          a její id by se ve stránce opakovalo. */}
+      {cta && !popup ? (
         <span
           id="spoluprace"
           data-scroll-section=""

@@ -225,6 +225,7 @@ export default function SectionPopups({ content: pageContent = null, showReviews
             words={content?.heroWords?.filter((word) => word.place === "cta") ?? null}
             progress={progress}
             still={still}
+            showReviews={showReviews}
           />
         )}
       />
