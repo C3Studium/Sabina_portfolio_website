@@ -614,9 +614,9 @@ type ChannelRowProps = {
 };
 
 // Telefon a e-mail se klikem zkopírují (tlačítko); dostupnost a schůzka
-// zatím nikam nevedou (span). Šipka je uhlová; na myši při najetí zezelená
-// v černém kroužku a vedle naskočí „Klikněte pro zkopírování". Na dotyku je
-// místo šipky ikona kopírování (CSS podle `hover`).
+// zatím nikam nevedou (span), proto vpravo nic nemají. Telefon a e-mail mají
+// uhlovou ikonu kopírování; na myši při najetí zezelená v černém kroužku
+// a vedle naskočí „Klikněte pro zkopírování".
 const COPY_HINT = { cs: "Klikněte pro zkopírování", en: "Click to copy" };
 const COPIED = { cs: "Zkopírováno", en: "Copied" };
 
@@ -661,9 +661,11 @@ function ChannelRow({ icon, label, value, note, annotate }: ChannelRowProps) {
           </svg>
         ) : (
           <>
+            {/* Šipka vypnutá: dělala z karet odkazy, které nikam nevedou.
+                Buňka zůstává kvůli výšce řádku.
             <span className={styles.arrowGlyph}>
               <ArrowIcon />
-            </span>
+            </span> */}
             {copyable ? (
               <span className={styles.copyGlyph}>
                 <CopyIcon />

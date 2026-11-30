@@ -237,8 +237,8 @@ $gutter: clamp(1.5rem, 4vw, 3.25rem);
   color: $ink-muted;
 }
 
-// Šipka v kroužku: uhlová; u kopírovatelných kontaktů na myši při najetí
-// zelená v černém kroužku a vedle popisek. Na dotyku ikona kopírování.
+// Ikona kopírování v kroužku (telefon, e-mail): uhlová, na myši při najetí
+// zelená v černém kroužku a vedle popisek. Ostatní karty mají buňku prázdnou.
 .channelArrow {
   position: relative;
   display: grid;
@@ -267,9 +267,10 @@ $gutter: clamp(1.5rem, 4vw, 3.25rem);
   height: 100%;
 }
 
-.copyGlyph {
-  display: none;
-}
+// Šipka karet je vypnutá (index.tsx, ChannelRow), ikona kopírování svítí vždy.
+// .copyGlyph {
+//   display: none;
+// }
 
 // Tlačítko kopírování vypadá jako řádek, ne jako tlačítko.
 button.channelLink {
@@ -338,15 +339,15 @@ button.channelLink {
 }
 
 // Dotyk: místo šipky ikona kopírování; „Zkopírováno" jen po klepnutí.
-@media (hover: none) {
-  [data-copy] .arrowGlyph {
-    display: none;
-  }
-
-  [data-copy] .copyGlyph {
-    display: grid;
-  }
-}
+// @media (hover: none) {
+//   [data-copy] .arrowGlyph {
+//     display: none;
+//   }
+//
+//   [data-copy] .copyGlyph {
+//     display: grid;
+//   }
+// }
 
 /* ---------- Formulář ---------- */
 
