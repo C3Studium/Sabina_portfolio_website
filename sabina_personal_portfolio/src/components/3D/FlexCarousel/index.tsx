@@ -96,6 +96,8 @@ export interface FlexCarouselProps {
   interval?: number;
   /** Popisek pod kartou s počítadlem. */
   captions?: boolean;
+  /** Název řady pro čtečky (výchozí „Ukázky prací"). */
+  ariaLabel?: string;
   /** Svislé kolečko posouvá řadu (jinak scrolluje stránku). */
   captureWheel?: boolean;
   /* ---------- Hover (stejné jako OrbitCards) ---------- */
@@ -157,6 +159,7 @@ export default function FlexCarousel({
   autoplay = false,
   interval = 4,
   captions = true,
+  ariaLabel,
   captureWheel = true,
   dim = 0,
   dimHover = 0,
@@ -322,7 +325,7 @@ export default function FlexCarousel({
       }
       role="region"
       aria-roledescription="carousel"
-      aria-label={t({ cs: "Ukázky prací", en: "Work samples" })}
+      aria-label={ariaLabel ?? t({ cs: "Ukázky prací", en: "Work samples" })}
       tabIndex={0}
     >
       {/* Studio: neviditelné boxy s anotací nad kartami (viz editTarget). */}
@@ -360,7 +363,8 @@ export default function FlexCarousel({
         </div>
       ) : null}
       <div className={styles.live} aria-live="polite" aria-atomic="true">
-        {`${label}, ${active + 1} ${t({ cs: "z", en: "of" })} ${list.length}`}
+        {/* Prázdný `alt` bez názvu = jen kresba, čtečka ji přeskočí. */}
+        {current && !current.title && current.alt === "" ? "" : `${label}, ${active + 1} ${t({ cs: "z", en: "of" })} ${list.length}`}
       </div>
     </div>
   );

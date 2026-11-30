@@ -200,7 +200,9 @@ $card-line: rgba(var(--snow-rgb), 0.12);
   z-index: 2;
   top: 23vh;
   left: 11.7vw;
-  width: 34vw;
+  // Místo na delší řádek nadpisu (anglicky „About me" se na 34vw zalomilo na
+  // třetí řádek); podtitul se láme ručně, portrét začíná až za 60vw.
+  width: 46vw;
 }
 
 .eyebrow {

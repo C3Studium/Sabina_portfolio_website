@@ -9,7 +9,7 @@
 
 import type { MarkedLine } from "../lines";
 import { ACCENT, ACCENT_RGB, SNOW, SNOW_RGB } from "@/lib/palette";
-import type { ReviewIcon } from "./review-icons";
+import { QUOTE_PATH, skeletonShapes, STAR_PATH, type SkeletonKind, type SkeletonTone } from "./review-skeleton";
 
 export type ReviewCardData = {
   text: MarkedLine;
@@ -18,6 +18,8 @@ export type ReviewCardData = {
   stars: number;
   /** Monogram firmy (bez loga). */
   monogram: string;
+  /** Načtené logo firmy — vyplní kroužek místo monogramu. */
+  logo?: HTMLImageElement | null;
   stats: { value: string; label: string }[];
 };
 
@@ -31,11 +33,10 @@ const COLOR = {
   accent: ACCENT,
 };
 
-// Uvozovky a hvězda — tytéž cesty jako ikony v DOM kartě. Path2D až
-// v prohlížeči (na serveru neexistuje).
-const QUOTE_PATH =
-  "M0 24V13.4C0 6 3.9 1.3 11.2 0l1.3 3.9C8.2 5.3 6 7.7 5.8 11h5.4v13H0Zm18.8 0V13.4C18.8 6 22.7 1.3 30 0l1.3 3.9c-4.3 1.4-6.5 3.8-6.7 7.1H30v13H18.8Z";
-const STAR_PATH = "m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z";
+// Nejmenší písmo textu recenze (CSS px) a nejtěsnější řádky — dál se text
+// nezmenšuje, ale utne se třemi tečkami.
+const TEXT_MIN = 9;
+const LEADING = { loose: 1.62, tight: 1.4 };
 
 type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
@@ -44,28 +45,76 @@ const font = (ctx: Ctx, family: string, size: number, weight = 400, spacing = 0)
   if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
 };
 
-/** Text s barevnými úseky zalomený do šířky; vrací spodní hranu. */
-function wrapRuns(ctx: Ctx, runs: MarkedLine, x: number, y: number, width: number, lineHeight: number) {
-  const words = runs.flatMap(([run, marked]) =>
-    run
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => ({ word, marked })),
-  );
+type Placed = { word: string; marked: boolean; x: number; w: number };
+
+/** Text s barevnými úseky zalomený do šířky (písmo už je nastavené). */
+function wrapRuns(ctx: Ctx, runs: MarkedLine, width: number) {
   const space = ctx.measureText(" ").width;
-  let cx = x;
-  let cy = y;
-  for (const { word, marked } of words) {
-    const w = ctx.measureText(word).width;
-    if (cx > x && cx + w > x + width) {
-      cx = x;
-      cy += lineHeight;
+  const rows: Placed[][] = [[]];
+  let x = 0;
+  for (const [run, marked] of runs) {
+    for (const word of run.split(/\s+/).filter(Boolean)) {
+      const w = ctx.measureText(word).width;
+      if (x > 0 && x + w > width) {
+        rows.push([]);
+        x = 0;
+      }
+      rows[rows.length - 1].push({ word, marked, x, w });
+      x += w + space;
     }
-    ctx.fillStyle = marked ? COLOR.accent : COLOR.text;
-    ctx.fillText(word, cx, cy);
-    cx += w + space;
   }
-  return cy;
+  return rows;
+}
+
+/**
+ * Text recenze do místa `width` × `height`: když se nevejde, zmenší se písmo
+ * (nejvýš na TEXT_MIN), pak se utne třemi tečkami — do autora pod ním
+ * nikdy nevyjede.
+ */
+function drawRuns(ctx: Ctx, runs: MarkedLine, x: number, y: number, width: number, height: number, family: string, size: number) {
+  const layout = (s: number) => {
+    font(ctx, family, s, 300);
+    const rows = wrapRuns(ctx, runs, width);
+    const leading = rows.length * s * LEADING.loose <= height ? LEADING.loose : LEADING.tight;
+    return { rows, line: s * leading };
+  };
+  const smallest = Math.min(size, TEXT_MIN);
+  let s = size;
+  let { rows, line } = layout(s);
+  while (rows.length * line > height && s > smallest) {
+    s = Math.max(smallest, s * 0.95);
+    ({ rows, line } = layout(s));
+  }
+  const fit = Math.max(1, Math.floor(height / line));
+  if (rows.length > fit) {
+    rows = rows.slice(0, fit);
+    const last = rows[fit - 1];
+    const dots = ctx.measureText("…").width;
+    while (last.length > 1 && last[last.length - 1].x + last[last.length - 1].w + dots > width) last.pop();
+    last[last.length - 1].word = `${last[last.length - 1].word.replace(/[,.;:!?–-]+$/, "")}…`;
+  }
+  rows.forEach((row, i) => {
+    for (const { word, marked, x: at } of row) {
+      ctx.fillStyle = marked ? COLOR.accent : COLOR.text;
+      ctx.fillText(word, x + at, y + i * line);
+    }
+  });
+}
+
+// Delší jméno nebo pozice se zmenší nejvýš na tolik, pak se utne.
+const FIT_MIN = 0.8;
+
+/** Řádek, který se vejde do šířky: delší se trochu zmenší, pak utne. */
+function drawFitted(ctx: Ctx, value: string, x: number, y: number, width: number, family: string, size: number, weight: number, spacing = 0) {
+  font(ctx, family, size, weight, spacing);
+  let shown = value;
+  const wide = ctx.measureText(value).width;
+  if (wide > width) {
+    const k = Math.max(FIT_MIN, width / wide);
+    font(ctx, family, size * k, weight, spacing * k);
+    while (shown.length > 1 && ctx.measureText(shown).width > width) shown = `${shown.slice(0, -2).trimEnd()}…`;
+  }
+  ctx.fillText(shown, x, y);
 }
 
 /**
@@ -105,9 +154,9 @@ export function drawReviewCard(data: ReviewCardData, width: number, height: numb
   ctx.fill(QUOTE);
   ctx.restore();
 
-  // Text recenze.
-  font(ctx, family, t * 2.65, 300);
-  wrapRuns(ctx, data.text, padX, padY + quote + u * 3.6, inner, t * 2.65 * 1.62);
+  // Text recenze — do místa nad autorem (linka v 66,5 % výšky).
+  const textTop = padY + quote + u * 3.6;
+  drawRuns(ctx, data.text, padX, textTop, inner, u * 64 - textTop, family, t * 2.65);
 
   // Čísla dole (dva sloupce s předělem).
   const statsTop = height - padY - u * 9.5;
@@ -145,25 +194,39 @@ export function drawReviewCard(data: ReviewCardData, width: number, height: numb
   ctx.fillRect(padX, authorTop - u * 2.6, inner, 1);
   const avatar = u * 4.4;
   const ay = authorTop + avatar;
+  const star = u * 2.2 * Math.sqrt(textScale);
+  if (data.logo) {
+    // Jako .reviewLogo v DOM kartě: celé logo v kroužku.
+    const k = Math.min((avatar * 2) / data.logo.naturalWidth, (avatar * 2) / data.logo.naturalHeight);
+    const w = data.logo.naturalWidth * k;
+    const h = data.logo.naturalHeight * k;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(padX + avatar, ay, avatar, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(data.logo, padX + avatar - w / 2, ay - h / 2, w, h);
+    ctx.restore();
+  }
   ctx.strokeStyle = `rgba(${SNOW_RGB}, 0.35)`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(padX + avatar, ay, avatar, 0, Math.PI * 2);
   ctx.stroke();
-  font(ctx, family, t * 1.7, 500, t * 0.2);
   ctx.fillStyle = COLOR.text;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(data.monogram.toUpperCase(), padX + avatar, ay);
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
+  if (!data.logo) {
+    font(ctx, family, t * 1.7, 500, t * 0.2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(data.monogram.toUpperCase(), padX + avatar, ay);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+  }
+  // Jméno a pozice končí před hvězdičkami.
   const nx = padX + avatar * 2 + width * 0.035;
-  font(ctx, family, t * 2.1, 600, t * 0.17);
-  ctx.fillText(data.name.toUpperCase(), nx, ay - t * 2.6);
-  font(ctx, family, t * 2.1, 300);
+  const room = padX + inner - data.stars * (star + u * 0.4) - u * 1.6 - nx;
+  drawFitted(ctx, data.name.toUpperCase(), nx, ay - t * 2.6, room, family, t * 2.1, 600, t * 0.17);
   ctx.fillStyle = COLOR.muted;
-  ctx.fillText(data.role, nx, ay + t * 0.5);
-  const star = u * 2.2 * Math.sqrt(textScale);
+  drawFitted(ctx, data.role, nx, ay + t * 0.5, room, family, t * 2.1, 300);
   ctx.fillStyle = COLOR.accent;
   for (let i = 0; i < data.stars; i++) {
     ctx.save();
@@ -176,64 +239,58 @@ export function drawReviewCard(data: ReviewCardData, width: number, height: numb
   return canvas;
 }
 
-/* ---------- Karta s ikonou (review-icons.ts) ---------- */
+/* ---------- Kostra karty (review-skeleton.ts) ---------- */
 
-/**
- * Karta bez recenze: kroužek s ikonou a velká linková kresba, jako karty
- * na /about. Tlumené tahy, vpravo nahoře rozsvícené zeleně — stejné světlo,
- * jaké tam dělá „baterka" pod kurzorem.
- */
-export function drawIconCard(icon: ReviewIcon, width: number, height: number, dpr = 2) {
+/** Barvy kostry — tytéž má DOM karta ve Studiu (index.tsx SkeletonCard). */
+export const SKELETON_COLOR: Record<SkeletonTone, string> = {
+  bar: `rgba(${SNOW_RGB}, 0.15)`,
+  soft: `rgba(${SNOW_RGB}, 0.09)`,
+  mark: `rgba(${ACCENT_RGB}, 0.5)`,
+  line: COLOR.line,
+  outline: `rgba(${SNOW_RGB}, 0.34)`,
+  accent: COLOR.accent,
+  card: COLOR.card,
+};
+
+/** Karta bez recenze: kostra skutečné karty — ikony a pruhy místo textu. */
+export function drawSkeletonCard(kind: SkeletonKind, width: number, height: number, dpr = 2) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-
   ctx.fillStyle = COLOR.card;
   ctx.fillRect(0, 0, width, height);
 
-  // Kresba: skoro přes celou kartu, pod kroužkem uprostřed.
-  const size = Math.min(width * 0.92, height * 0.78);
-  ctx.save();
-  ctx.translate(width / 2 - size / 2, height * 0.56 - size / 2);
-  ctx.scale(size / 120, size / 120);
-  ctx.lineWidth = 0.7;
-  const light = ctx.createRadialGradient(92, 40, 0, 92, 40, 78);
-  light.addColorStop(0, `rgba(${ACCENT_RGB}, 0.95)`);
-  light.addColorStop(0.5, `rgba(${ACCENT_RGB}, 0.35)`);
-  light.addColorStop(1, `rgba(${ACCENT_RGB}, 0)`);
-  for (const stroke of [`rgba(${SNOW_RGB}, 0.16)`, light]) {
-    ctx.strokeStyle = stroke;
-    ctx.setLineDash([]);
-    for (const d of icon.art) ctx.stroke(new Path2D(d));
-    ctx.setLineDash([2, 5]);
-    for (const d of icon.dashed ?? []) ctx.stroke(new Path2D(d));
-  }
-  ctx.restore();
-
-  // Kroužek s ikonou vlevo nahoře — kde mají recenze uvozovky.
   const u = height / 100;
-  const badge = u * 9;
-  ctx.save();
-  ctx.translate(width * 0.07, u * 5.5);
-  ctx.beginPath();
-  ctx.arc(badge / 2, badge / 2, badge / 2, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(${SNOW_RGB}, 0.04)`;
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = `rgba(${ACCENT_RGB}, 0.5)`;
-  ctx.stroke();
-  const glyph = badge * 0.46;
-  ctx.translate((badge - glyph) / 2, (badge - glyph) / 2);
-  ctx.scale(glyph / 24, glyph / 24);
-  ctx.lineWidth = 1.4;
-  ctx.strokeStyle = COLOR.accent;
-  for (const d of icon.badge) ctx.stroke(new Path2D(d));
-  ctx.restore();
-
+  ctx.scale(u, u);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const shape of skeletonShapes(kind, width / height)) {
+    if (shape.kind === "bar") {
+      ctx.fillStyle = SKELETON_COLOR[shape.tone];
+      ctx.beginPath();
+      ctx.roundRect(shape.x, shape.y, shape.w, shape.h, shape.h / 2);
+      ctx.fill();
+      continue;
+    }
+    const path = new Path2D(shape.d);
+    ctx.save();
+    ctx.translate(shape.x, shape.y);
+    ctx.scale(shape.k, shape.k);
+    if (shape.fill) {
+      ctx.fillStyle = SKELETON_COLOR[shape.fill];
+      ctx.fill(path);
+    }
+    if (shape.stroke) {
+      // Na malé kartě (telefon) nejmíň 1 px.
+      ctx.lineWidth = Math.max(shape.width, (shape.width < 0.2 ? 0.7 : 1) / u) / shape.k;
+      ctx.setLineDash(shape.dash?.map((v) => v / shape.k) ?? []);
+      ctx.strokeStyle = SKELETON_COLOR[shape.stroke];
+      ctx.stroke(path);
+    }
+    ctx.restore();
+  }
   return canvas;
 }

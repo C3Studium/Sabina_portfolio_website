@@ -6,8 +6,8 @@ import ScrollBend, { type ScrollBendHandle, type ScrollBendItem } from "@/compon
 import type { FlexControls } from "@/components/3D/FlexCarousel";
 import { FLAT_LENS } from "../flat-lens";
 import IntroBanners from "@/motion/intro/IntroBanners";
-import { drawIconCard, drawReviewCard } from "./review-card";
-import { MIN_CARDS, REVIEW_ICONS, type ReviewIcon } from "./review-icons";
+import { drawReviewCard, drawSkeletonCard, SKELETON_COLOR } from "./review-card";
+import { MIN_CARDS, SKELETON_ASPECT, skeletonShapes, SKELETONS, type SkeletonKind } from "./review-skeleton";
 import SketchReveal from "@/components/common/sketch-reveal";
 import MeasureText from "@/components/common/measure-text";
 import TextMorph from "@/components/common/text-morph";
@@ -20,6 +20,7 @@ import { useT } from "@/lib/i18n";
 import type { HeroWord, Reference } from "@/lib/site/home";
 import type { Project } from "@/lib/site/projects";
 import { projectBanners } from "@/lib/site/project-banners";
+import { mediaUrl } from "@/lib/media";
 import { lerp, PORTRAIT_PHONE, PORTRAIT_TABLET, useLandscapeFluid, useMedia } from "@/lib/fluid";
 import Lines, {
   hasLines,
@@ -44,7 +45,10 @@ const PARTICLES_WARM_MS = 3000;
 const FALLBACK = {
   // Nadpis sekce — tři obří slova, každé na vlastním řádku.
   title: "Začněme váš projekt",
-  /** Které slovo nadpisu je zelené (pořadí od 0) — „VÁŠ". */
+  /**
+   * Které slovo nadpisu je zelené (pořadí od 0) — „VÁŠ". Jen když v nadpisu
+   * není slovo z dokumentu Přelévaná slova (viz titleAccent níž).
+   */
   titleAccent: 1,
   lead: [
     ["Každý projekt je jedinečný.", false],
@@ -217,6 +221,29 @@ const monogram = (review: Reference) => {
   return word.charAt(0).toUpperCase() + word.slice(1, 4).toLowerCase();
 };
 
+// Logo do kroužku karty. Přes optimalizaci (vlastní doména), jinak originál;
+// `crossOrigin`, aby plátno šlo přečíst (telefon z něj dělá obrázek). Když se
+// nenačte, karta má monogram.
+const LOGO_WAIT_MS = 4000;
+const loadImage = (src: string) =>
+  new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new window.Image();
+    const timer = window.setTimeout(() => resolve(null), LOGO_WAIT_MS);
+    const done = (result: HTMLImageElement | null) => {
+      window.clearTimeout(timer);
+      resolve(result);
+    };
+    image.crossOrigin = "anonymous";
+    image.onload = () => done(image.naturalWidth && image.naturalHeight ? image : null);
+    image.onerror = () => done(null);
+    image.src = src;
+  });
+const loadLogo = async (src: string | undefined) => {
+  if (!src) return null;
+  const optimized = mediaUrl(src, 640);
+  return (await loadImage(optimized)) ?? (optimized === src ? null : loadImage(src));
+};
+
 function ArrowIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -245,37 +272,27 @@ function QuoteIcon() {
   );
 }
 
-// Karta s ikonou v DOMu (Studio, stav bez nástupu) — totéž, co kreslí
-// drawIconCard do pásu. Kulisa: čtečky ji přeskočí.
-function IconCard({ icon }: { icon: ReviewIcon }) {
-  const gradient = `review-light-${icon.key}`;
+// Kostra karty v DOMu (Studio, stav bez nástupu) — totéž, co kreslí
+// drawSkeletonCard do pásu. Kulisa: čtečky ji přeskočí.
+function SkeletonCard({ kind }: { kind: SkeletonKind }) {
   return (
     <div className={styles.review} aria-hidden="true">
-      <span className={styles.reviewBadge}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-          {icon.badge.map((d) => (
-            <path key={d} d={d} />
-          ))}
-        </svg>
-      </span>
-      <svg className={styles.reviewArt} viewBox="0 0 120 120" fill="none" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round">
-        <defs>
-          <radialGradient id={gradient} gradientUnits="userSpaceOnUse" cx="92" cy="40" r="78">
-            <stop offset="0" stopColor={ACCENT} stopOpacity="0.95" />
-            <stop offset="0.5" stopColor={ACCENT} stopOpacity="0.35" />
-            <stop offset="1" stopColor={ACCENT} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        {[`rgba(${SNOW_RGB}, 0.16)`, `url(#${gradient})`].map((stroke) => (
-          <g key={stroke} stroke={stroke}>
-            {icon.art.map((d) => (
-              <path key={d} d={d} />
-            ))}
-            {icon.dashed?.map((d) => (
-              <path key={d} d={d} strokeDasharray="2 5" />
-            ))}
-          </g>
-        ))}
+      <svg className={styles.reviewSkeleton} viewBox={`0 0 ${100 * SKELETON_ASPECT} 100`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {skeletonShapes(kind, SKELETON_ASPECT).map((shape, i) =>
+          shape.kind === "bar" ? (
+            <rect key={i} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx={shape.h / 2} fill={SKELETON_COLOR[shape.tone]} />
+          ) : (
+            <path
+              key={i}
+              d={shape.d}
+              transform={`translate(${shape.x} ${shape.y}) scale(${shape.k})`}
+              fill={shape.fill ? SKELETON_COLOR[shape.fill] : "none"}
+              stroke={shape.stroke ? SKELETON_COLOR[shape.stroke] : "none"}
+              strokeWidth={shape.width / shape.k}
+              strokeDasharray={shape.dash?.map((v) => v / shape.k).join(" ")}
+            />
+          ),
+        )}
       </svg>
     </div>
   );
@@ -490,17 +507,24 @@ export default function Cta({
   // Nadpis je pole `title` bloku (dřív nadtitulek); dlouhá otázka
   // z `headline` se už nekreslí.
   const title = text(copy?.eyebrow, FALLBACK.title);
+  // Zelené (přelévané) slovo je v nadpisu to, které stojí v dokumentu — ne
+  // „druhé v pořadí": anglicky „Let's start your project" přepsalo „start".
+  const titleWords = title.split(/\s+/).filter(Boolean);
+  const bare = (word: string | undefined) => (word ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const named = titleWords.findIndex((word) => [words?.[0]?.final, words?.[0]?.intro].some((w) => bare(w) && bare(w) === bare(word)));
+  const titleAccent = named >= 0 ? named : Math.min(FALLBACK.titleAccent, titleWords.length - 1);
   const editing = inStudio();
   const mark = copy?.labelMark;
   const lead = line(AT.lead, FALLBACK.lead);
   const action = text(copy?.action, FALLBACK.action);
   const status = line(AT.status, FALLBACK.status);
   // Recenze jen ze Studia — žádné zástupné v kódu. Do MIN_CARDS karet pás
-  // doplní karty s ikonou (review-icons.ts); bez recenzí je to celý pás.
+  // doplní kostry (review-skeleton.ts); bez recenzí je to celý pás.
   const reviews = references ?? [];
-  const icons = REVIEW_ICONS.slice(0, Math.max(0, MIN_CARDS - reviews.length));
-  // DOM karta (Studio): první recenze podle pořadí, jinak karta s ikonou.
+  const skeletons = SKELETONS.slice(0, Math.max(0, MIN_CARDS - reviews.length));
+  // DOM karta (Studio): první recenze podle pořadí, jinak kostra.
   const review = reviews[0] ?? null;
+  const stripLabel = review ? t({ cs: "Recenze klientů", en: "Client reviews" }) : t({ cs: "Ilustrace", en: "Illustrations" });
   const editReview = editableIn(review?.id ?? null);
   // Popisek čísla, který jen opakuje text recenze, se nekreslí — recenze
   // stojí nahoře v kartě celá (v bloku Studia zůstal řádek se starou
@@ -530,7 +554,7 @@ export default function Cta({
     ? fromProjects
     : [...new Set([...FALLBACK.banners.map((banner) => banner.src), ...BACKGROUND.banners])];
   // Text je v klíči taky: karta se musí překreslit i po úpravě znění.
-  const reviewsKey = reviews.map((r) => [r.name, r.role, r.stars, ...r.text.map(([run]) => run)].join("|")).join("\n");
+  const reviewsKey = reviews.map((r) => [r.name, r.role, r.stars, r.logo?.src, ...r.text.map(([run]) => run)].join("|")).join("\n");
   const statsKey = cardStats.map((st) => `${st.value}|${st.label}`).join("\n");
   const rootRef = useRef<HTMLDivElement>(null);
   const [cards, setCards] = useState<{ items: ScrollBendItem[]; aspect: number } | null>(null);
@@ -541,6 +565,8 @@ export default function Cta({
     // neposlouchá — pás recenzí jako by v kódu nebyl (i na telefonu).
     if (still || !showReviews) return;
     let cancelled = false;
+    // Loga recenzí (stejné pořadí); null, dokud se nenačtou.
+    let logos: (HTMLImageElement | null)[] | null = null;
     // Překreslit jen při skutečně jiném rozměru karty. iOS posílá `resize`
     // pokaždé, když se při scrollu schová/ukáže lišta Safari — dřív se tím
     // uprostřed scrollu znovu kreslily a nahrávaly všechny karty do GPU.
@@ -548,7 +574,8 @@ export default function Cta({
     let timer = 0;
     const draw = () => {
       const frame = rootRef.current?.querySelector<HTMLElement>(`.${styles.reviewFrame}`);
-      if (!frame || cancelled) return;
+      if (!frame || cancelled || !logos) return;
+      const marks = logos;
       const width = frame.offsetWidth;
       const height = frame.offsetHeight;
       if (!width || !height) return;
@@ -566,7 +593,7 @@ export default function Cta({
             src: `review-${i}-${version}`,
             alt: `${review.text.map(([run]) => run).join(" ")} — ${review.name}, ${review.role}`,
             canvas: drawReviewCard(
-              { text: review.text, name: review.name, role: review.role, stars: review.stars, monogram: monogram(review), stats: cardStats },
+              { text: review.text, name: review.name, role: review.role, stars: review.stars, monogram: monogram(review), logo: marks[i], stats: cardStats },
               width,
               height,
               family,
@@ -575,10 +602,10 @@ export default function Cta({
             ),
           })),
           // Prázdný `alt`: kresba není obsah.
-          ...icons.map((icon) => ({
-            src: `review-icon-${icon.key}-${version}`,
+          ...skeletons.map((kind) => ({
+            src: `review-skeleton-${kind}-${version}`,
             alt: "",
-            canvas: drawIconCard(icon, width, height, dpr),
+            canvas: drawSkeletonCard(kind, width, height, dpr),
           })),
         ],
       });
@@ -587,7 +614,10 @@ export default function Cta({
       window.clearTimeout(timer);
       timer = window.setTimeout(draw, 200);
     };
-    void document.fonts.ready.then(draw);
+    void Promise.all([Promise.all(reviews.map((review) => loadLogo(review.logo?.src))), document.fonts.ready]).then(([loaded]) => {
+      logos = loaded;
+      draw();
+    });
     window.addEventListener("resize", onResize);
     return () => {
       cancelled = true;
@@ -649,8 +679,8 @@ export default function Cta({
               still={still}
               style={{ display: "block" }}
             >
-              {title.split(/\s+/).map((word, i, all) => {
-                const accent = i === FALLBACK.titleAccent;
+              {titleWords.map((word, i, all) => {
+                const accent = i === titleAccent;
                 // Zelené slovo: obě podoby z dokumentu, co chybí, dodá nadpis
                 // (slovo v nadpisu) a TITLE_MORPH (druhá podoba).
                 const doc = words?.[0];
@@ -739,6 +769,7 @@ export default function Cta({
             {flexCards ? (
               <FlexCarousel
                 items={flexCards}
+                ariaLabel={stripLabel}
                 intro="fade"
                 cardHeight={0.92}
                 gap={20}
@@ -767,13 +798,13 @@ export default function Cta({
                 snap
                 infinite
                 pauseOnHover
-                ariaLabel={review ? t({ cs: "Recenze klientů", en: "Client reviews" }) : t({ cs: "Ilustrace", en: "Illustrations" })}
+                ariaLabel={stripLabel}
                 {...STRIP}
               />
             ) : null}
           </motion.div>
         )}
-        {still && showReviews && !review ? <IconCard icon={REVIEW_ICONS[0]} /> : null}
+        {still && showReviews && !review ? <SkeletonCard kind={SKELETONS[0]} /> : null}
         {still && showReviews && review ? (
         <figure
           className={styles.review}

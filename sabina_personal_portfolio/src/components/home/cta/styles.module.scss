@@ -338,32 +338,12 @@ $card-line: rgba(var(--snow-rgb), 0.15);
   }
 }
 
-// Karta s ikonou (index.tsx, IconCard): kroužek a kresba jako na /about.
-.reviewBadge {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 9%;
-  min-width: 1.6rem;
-  aspect-ratio: 1;
-  border: 1px solid rgba(var(--green-rgb), 0.5);
-  border-radius: 50%;
-  background: rgba(var(--snow-rgb), 0.04);
-  color: $accent;
-
-  svg {
-    width: 46%;
-    height: 46%;
-  }
-}
-
-.reviewArt {
+// Kostra karty (index.tsx, SkeletonCard) — přes celou kartu.
+.reviewSkeleton {
   position: absolute;
-  top: 56%;
-  left: 50%;
-  width: 92%;
-  height: 78%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .reviewText {
@@ -626,6 +606,19 @@ $card-line: rgba(var(--snow-rgb), 0.15);
 
   .intro {
     display: contents;
+  }
+
+  // Nic se nesmí smrsknout: rám karty (.reviewFrame) má záporný okraj podle
+  // své plné výšky — smrsknutý by vytáhl pás karet přes podtitul (delší
+  // anglický nadpis na telefonu).
+  .headline,
+  .lead,
+  .actionHit,
+  .status,
+  .reviewFrame,
+  .reviewStrip,
+  .review {
+    flex-shrink: 0;
   }
 
   // Bez obalu se z-indexem — položky sloupce si ho nesou samy (nad portrétem).
