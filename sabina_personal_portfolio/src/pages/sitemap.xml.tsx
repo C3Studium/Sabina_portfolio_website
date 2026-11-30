@@ -1,7 +1,6 @@
 import type { GetServerSideProps } from "next";
 import { siteUrl } from "@/components/seo";
 import { projectsOrFallback } from "@/components/projects/fallback";
-import { STUDIES } from "@/components/study/studies";
 import { getProjects } from "@/lib/site/projects";
 
 // /sitemap.xml — stránky webu a všechny projekty (ze Studia, jinak záloha).
@@ -13,7 +12,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res, req }) => {
   } catch {
     projects = projectsOrFallback([]);
   }
-  const slugs = [...new Set([...projects.map((p) => p.slug), ...Object.keys(STUDIES)])];
+  // Jen projekty, které mají stránku (stejný seznam jako pages/[lang]/projects/[slug]).
+  // Studie z kódu se nepřidávají: skrytý projekt by byl v mapě a vracel 404.
+  const slugs = [...new Set(projects.map((p) => p.slug))];
   const urls = [
     { loc: "/", priority: "1.0" },
     { loc: "/projects", priority: "0.9" },
