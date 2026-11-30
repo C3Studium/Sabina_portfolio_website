@@ -7,7 +7,7 @@ import type { FlexControls } from "@/components/3D/FlexCarousel";
 import { FLAT_LENS } from "../flat-lens";
 import IntroBanners from "@/motion/intro/IntroBanners";
 import { drawReviewCard, drawSkeletonCard, SKELETON_COLOR } from "./review-card";
-import { MIN_CARDS, SKELETON_ASPECT, skeletonShapes, SKELETONS, type SkeletonKind } from "./review-skeleton";
+import { MIN_CARDS, SKELETON_ASPECT, skeletonShapes, SKELETONS, STAT_ICONS, type SkeletonKind } from "./review-skeleton";
 import SketchReveal from "@/components/common/sketch-reveal";
 import MeasureText from "@/components/common/measure-text";
 import TextMorph from "@/components/common/text-morph";
@@ -61,7 +61,8 @@ const FALLBACK = {
   ] as MarkedLine,
   stats: [
     { value: "100+", label: "Odevzdaných bannerů" },
-    { value: "50+", label: "Spokojených klientů" },
+    // Bez čísla: ikona a obecný popisek.
+    { value: "", label: "Spokojení klienti" },
   ],
   claim: [
     [
@@ -298,6 +299,17 @@ function SkeletonCard({ kind }: { kind: SkeletonKind }) {
   );
 }
 
+// Ikona místo čísla pod recenzí (v plátně ji kreslí drawReviewCard).
+function StatIcon({ kind }: { kind: number }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {STAT_ICONS[kind].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
 // Obsah výzvy: zelená slova (každé na řádku) a kroužek se šipkou vedle.
 // `measure` = slova a kroužek nesou značky MeasureText (rámeček přes písmena
 // a kolem tlačítka); bez nich jde o kopii pro konturu SketchText, nebo
@@ -526,22 +538,12 @@ export default function Cta({
   const review = reviews[0] ?? null;
   const stripLabel = review ? t({ cs: "Recenze klientů", en: "Client reviews" }) : t({ cs: "Ilustrace", en: "Illustrations" });
   const editReview = editableIn(review?.id ?? null);
-  // Popisek čísla, který jen opakuje text recenze, se nekreslí — recenze
-  // stojí nahoře v kartě celá (v bloku Studia zůstal řádek se starou
-  // recenzí, který se čte jako první číslo).
-  const plain = (value: string) => value.replace(/\*/g, "").replace(/\s+/g, " ").trim();
-  const quotes = new Set(reviews.map((r) => plain(r.text.map(([run]) => run).join(" "))));
-  // Čísla pod recenzí: jen čísla ze Studia (řádek se starou recenzí —
-  // „Lucie K." + citace — vypadne), zbytek doplní zálohy. `row` = řádek
-  // bloku pro anotaci DOM karty (Studio); záloha bez řádku se neanotuje.
-  const numbers = (copy?.stats ?? [])
-    .map((stat, row) => ({ value: stat?.value ?? "", label: stat?.label, row }))
-    .filter((stat) => /\d/.test(stat.value));
+  // Dva údaje pod recenzí, řádky bloku ze Studia. Prázdná hodnota = místo
+  // čísla ikona (obecný údaj bez čísla).
   const cardStats = FALLBACK.stats.map((stat, index) => {
-    const own = numbers[index];
-    const row = own ? own.row : copy?.stats?.length ? null : index;
-    const label = own ? text(own.label, stat.label) : stat.label;
-    return { value: own ? own.value : stat.value, label: quotes.has(plain(label)) ? "" : label, row };
+    const own = copy?.stats?.[index];
+    const filled = Boolean(own?.value?.trim() || own?.label?.trim());
+    return { value: filled ? (own?.value ?? "").trim() : stat.value, label: filled ? (own?.label ?? "").trim() : stat.label };
   });
   const claim = FALLBACK.claim.map((row, index) => line(AT.claim + index, row));
   const portrait = picture(copy?.portrait, FALLBACK.portrait);
@@ -859,14 +861,14 @@ export default function Cta({
               <div key={index} className={styles.stat}>
                 <span
                   className={styles.statValue}
-                  {...(stat.row === null ? {} : edit(`items.${AT.stats + stat.row}.value`))}
+                  {...edit(`items.${AT.stats + index}.value`)}
                 >
-                  {stat.value}
+                  {stat.value || <StatIcon kind={index} />}
                 </span>
                 {stat.label ? (
                   <span
                     className={styles.statLabel}
-                    {...(stat.row === null ? {} : edit(`items.${AT.stats + stat.row}.label`))}
+                    {...edit(`items.${AT.stats + index}.label`)}
                   >
                     {stat.label}
                   </span>

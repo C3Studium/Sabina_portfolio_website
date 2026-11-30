@@ -56,6 +56,9 @@ const THUMB =
   "M7.4 10.6 11 3.6c1.5 0 2.5 1.1 2.5 2.6v3h5a1.9 1.9 0 0 1 1.9 2.2l-1 6.2a1.9 1.9 0 0 1-1.9 1.6H7.4M7.4 10.6v8.6M7.4 10.6H4.6a1 1 0 0 0-1 1v6.6a1 1 0 0 0 1 1h2.8";
 const CHECK = "m7.4 12.4 3.2 3.2 6-6.8";
 
+/** Ikony dvou údajů pod recenzí (bannery, klienti) — když údaj nemá číslo. */
+export const STAT_ICONS = [[IMAGE, HILLS], [PEOPLE]];
+
 /** Tloušťka obrysů (výška karty = 100). */
 const W = 0.26;
 
@@ -173,10 +176,9 @@ export function skeletonShapes(kind: SkeletonKind, aspect: number): SkeletonShap
   // Dvě čísla: ikona a pruh.
   draw(`M${pad} 80.5H${right}`, "line", { width: 0.18 });
   draw(`M${pad + inner / 2} 83.8V93.8`, "line", { width: 0.18 });
-  [IMAGE, PEOPLE].forEach((d, i) => {
+  STAT_ICONS.forEach((paths, i) => {
     const cx = pad + inner * (i + 0.5) * 0.5;
-    icon(d, cx, 86.6, 5.4, "outline");
-    if (d === IMAGE) icon(HILLS, cx, 86.6, 5.4, "outline");
+    for (const d of paths) icon(d, cx, 86.6, 5.4, "outline");
     bar(cx - inner * 0.11, 91.9, inner * 0.22, 1.5, "soft");
   });
 

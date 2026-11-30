@@ -9,7 +9,7 @@
 
 import type { MarkedLine } from "../lines";
 import { ACCENT, ACCENT_RGB, SNOW, SNOW_RGB } from "@/lib/palette";
-import { QUOTE_PATH, skeletonShapes, STAR_PATH, type SkeletonKind, type SkeletonTone } from "./review-skeleton";
+import { QUOTE_PATH, skeletonShapes, STAR_PATH, STAT_ICONS, type SkeletonKind, type SkeletonTone } from "./review-skeleton";
 
 export type ReviewCardData = {
   text: MarkedLine;
@@ -166,10 +166,23 @@ export function drawReviewCard(data: ReviewCardData, width: number, height: numb
   data.stats.forEach((stat, i) => {
     const cx = padX + col * i + col / 2;
     ctx.textAlign = "center";
-    font(ctx, family, u * 5, 200);
-    ctx.fillStyle = COLOR.text;
-    ctx.fillText(stat.value, cx, statsTop);
-    // Prázdný popisek (opakoval text recenze, cta/index.tsx) se nekreslí.
+    if (stat.value) {
+      font(ctx, family, u * 5, 200);
+      ctx.fillStyle = COLOR.text;
+      ctx.fillText(stat.value, cx, statsTop);
+    } else {
+      // Údaj bez čísla: ikona (StatIcon v DOM kartě).
+      const size = u * 5.2;
+      ctx.save();
+      ctx.translate(cx - size / 2, statsTop);
+      ctx.scale(size / 24, size / 24);
+      ctx.lineWidth = Math.max(1.1, 24 / size);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = COLOR.text;
+      for (const d of STAT_ICONS[i] ?? []) ctx.stroke(new Path2D(d));
+      ctx.restore();
+    }
     if (stat.label) {
       // Popisek se vejde do svého sloupce (větší písmo na telefonu).
       font(ctx, family, t * 1.7, 300, t * 0.27);

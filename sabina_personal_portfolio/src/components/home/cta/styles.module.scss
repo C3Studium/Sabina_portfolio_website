@@ -430,6 +430,14 @@ $card-line: rgba(var(--snow-rgb), 0.15);
   font-size: clamp(1rem, 3.1vh, 4.1rem);
   font-weight: 200;
   line-height: 1.1;
+
+  // Údaj bez čísla: ikona.
+  svg {
+    display: block;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 auto;
+  }
 }
 
 .statLabel {
