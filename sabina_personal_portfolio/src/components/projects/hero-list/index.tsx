@@ -12,6 +12,7 @@ const PHONE_LANDSCAPE = "(min-width: 480px) and (max-height: 520px) and (orienta
 import type { Project } from "@/lib/site/projects";
 import { projectsOrFallback } from "../fallback";
 import { isTouchDevice } from "@/lib/device";
+import { useCovered } from "@/lib/covered";
 import styles from "./styles.module.scss";
 
 // Kolik obrázků z galerie projektu jde do ribbonu za titulní obrázek.
@@ -139,6 +140,8 @@ export default function HeroList({ copy = null, labels = null, projects = null }
   const editing = inStudio();
 
   const ribbon = useRef<DepthRibbonHandle>(null);
+  // Pod oknem sekce (Služby, Spolupráce) scéna stojí.
+  const covered = useCovered();
   // Kolečko kdekoli v sekci jede po dráze (i nad nadpisem) — stránka nescrolluje.
   const sectionRef = useRef<HTMLElement>(null);
   const items = ribbonItems(list, labelText(labels?.cardLink, FALLBACK_LABELS.cardLink));
@@ -227,6 +230,7 @@ export default function HeroList({ copy = null, labels = null, projects = null }
       <div className={styles.ribbon}>
         <DepthRibbon
           ref={ribbon}
+          paused={covered}
           // Popisek přiblížené karty vpravo nad pagerem (ne dole uprostřed
           // pod výzvou).
           captionClassName={styles.ribbonCaption}

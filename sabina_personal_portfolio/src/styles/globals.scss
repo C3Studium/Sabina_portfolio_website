@@ -288,3 +288,14 @@ a.secondary {
     font-size: max(16px, 1em) !important;
   }
 }
+
+// Stránka celá zakrytá oknem sekce (lib/covered): nekreslí se vůbec — jinak by
+// pod plným podkladem okna dál jely animace karet, plátna i podkladový shader.
+// `visibility`, ne `display`: rozměry a poloha scrollu zůstanou.
+html[data-covered] :is(main, footer, [data-page-backdrop]) {
+  visibility: hidden;
+}
+
+html[data-covered] :is(main, footer) :is(*, *::before, *::after) {
+  animation-play-state: paused !important;
+}

@@ -20,6 +20,7 @@ import { loadLayers } from "./layered";
 import { BANNERS, BANNERS_END } from "./timeline";
 import { ACCENT, SNOW_RGB } from "@/lib/palette";
 import { useLang } from "@/lib/i18n";
+import { useCovered } from "@/lib/covered";
 
 /* ---------- Nastavení ---------- */
 
@@ -119,7 +120,16 @@ export default function IntroBanners({ sources, area, show, delay = 0, still = f
     };
   }, [pairKey, area, round, fieldLeft, baseline, scale, across, lang]);
 
-  useMotionValueEvent(clock, "change", (t) => bannersRef.current?.draw(t));
+  // Pod oknem sekce se nekreslí (hodiny jdou dál); po odkrytí aktuální stav.
+  const covered = useCovered();
+  const coveredRef = useRef(covered);
+  useEffect(() => {
+    coveredRef.current = covered;
+    if (!covered) bannersRef.current?.draw(clock.get());
+  }, [covered, clock]);
+  useMotionValueEvent(clock, "change", (t) => {
+    if (!coveredRef.current) bannersRef.current?.draw(t);
+  });
 
   // Stavba, stání, výměna a odchod podle `show`.
   useEffect(() => {

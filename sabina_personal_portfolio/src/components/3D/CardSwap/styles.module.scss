@@ -15,7 +15,7 @@
   -webkit-user-select: none;
 }
 
-// Scéna: přesně velká na balíček, uprostřed, zmenšená do kontejneru (fit).
+// Scéna: přesně velká na balíček, uprostřed, zmenšená do kontejneru (fit — zoom).
 .stage {
   position: absolute;
   top: 50%;
@@ -25,36 +25,9 @@
   perspective: 900px;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  // Bez `transform-style: preserve-3d` (2026-11-21): uvnitř zachovaného 3D
-  // prohlížeč nekreslí backdrop-filter (sklo karet nic nerozmazalo). Perspektivu
-  // dostane každá karta i tak (`perspective` na rodiči) a pořadí karet řídí
-  // z-index slotů (index.tsx layerOf), ne hloubka.
-}
-
-// Definice SVG filtru skla — bez rozměru, jen aby šel odkázat.
-.glassDefs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-// Mléčné sklo (theme="grey"): podklad silně rozmazaný, lehce zesvětlený a po
-// okrajích zvlněný. Druhá deklarace s url() platí jen tam, kde prohlížeč umí
-// SVG filtr v backdrop-filter (Chrome); ostatní si nechají první.
-.root[data-theme="grey"] .card {
-  -webkit-backdrop-filter: blur(18px) saturate(150%) brightness(1.04);
-  backdrop-filter: blur(18px) saturate(150%) brightness(1.04);
-  backdrop-filter: blur(16px) saturate(150%) brightness(1.04) url(#swap-glass-warp);
-}
-
-// Každá karta svým filtrem (index.tsx: #swap-glass-warp-<index>) — obraz za ní
-// se při tahu a natočení posune (lom světla zezadu). Prohlížeč, který url()
-// v backdrop-filter neumí, deklaraci zahodí a zůstane mu rozmazání výš.
-@for $i from 0 through 7 {
-  .root[data-theme="grey"] .slot[data-swap-index="#{$i}"] .card {
-    backdrop-filter: blur(16px) saturate(150%) brightness(1.04) url(#swap-glass-warp-#{$i});
-  }
+  // Bez `transform-style: preserve-3d`: perspektivu dostane každá karta i tak
+  // (`perspective` na rodiči) a pořadí karet řídí z-index slotů (index.tsx
+  // layerOf), ne hloubka.
 }
 
 // Daleko od výhledu (index.tsx, `data-away`): bez 3D vrstev karet v paměti.
@@ -70,25 +43,38 @@
   height: var(--swap-h);
   margin: calc(var(--swap-h) / -2) 0 0 calc(var(--swap-w) / -2);
   border-radius: var(--swap-radius);
-  overflow: hidden;
   isolation: isolate;
   box-shadow: var(--swap-shadow);
   pointer-events: auto;
   user-select: none;
-  // Bez `will-change: transform` (2026-11-21): s ním Chrome nechá text karty
-  // jako bitmapu ve velikosti ze začátku pohybu — karta jdoucí zezadu dopředu
-  // byla při přeskládání rozmazaná a na konci se skokem zaostřila.
   backface-visibility: hidden;
 }
 
-// Ztmavení karet v hloubce (průhlednost píše engine).
+// Karta = jedna hotová vrstva. Bez toho ji Chrome při každé změně velikosti
+// (cesta zezadu dopředu) kreslil znovu a nestíhal — karta blikla prázdná.
+// Vrstva se drží ve velikosti přední karty na obrazovce (zoom), takže text je
+// ostrý celou cestu. Mimo výhled se vrstvy pouští (data-out).
+.root:not([data-out]) .slot {
+  will-change: transform;
+}
+
+// Ztmavení karet v hloubce (průhlednost píše engine). Osmina velikosti
+// zvětšená transformem — jednobarevná plocha, v paměti skoro nic.
 .shade {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
   z-index: 2;
+  border-radius: calc(var(--swap-radius) / 8);
+  transform: scale(8);
+  transform-origin: 0 0;
   background: var(--swap-shade);
   opacity: 0;
   pointer-events: none;
+  // Vlastní vrstva: ztmavení se mění každý snímek přeskládání.
+  will-change: opacity;
 }
 
 .card {
@@ -99,8 +85,6 @@
   border-radius: inherit;
   background: var(--swap-tile);
   color: var(--swap-ink);
-  // Téma smí rozmazat víc (sklo, theme="grey").
-  backdrop-filter: var(--swap-blur, blur(6px));
 }
 
 // Jemná světlá hrana nahoře (a co téma přidá — záře skla).
@@ -130,148 +114,48 @@
   transform-origin: 100% 50%;
 }
 
-// Dotyk: karty bez rozmazání podkladu — při každém přeskládání by iPhone
-// znovu rozmazával karty za nimi v každém snímku.
-@media (hover: none) and (pointer: coarse) {
-  .card {
-    backdrop-filter: none;
-  }
-}
-
-// Dotyk: sklo bez rozmazání a zvlnění (výkon, viz výš) — jen průsvitné okraje.
-@media (hover: none) and (pointer: coarse) {
-  // Bez rozmazání by průsvitná karta ukázala zadní karty ostře — plná varianta.
-  .root[data-theme="grey"] .card,
-  .root[data-theme="grey"] .slot[data-swap-index] .card {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--swap-tile-solid, var(--swap-tile));
-  }
-}
-
-// Safari na Macu a iPhone / iPad (index.tsx `data-webkit`, lib/device
-// isWebKit). WebKit kreslí backdrop-filter i SVG filtr na HTML procesorem
-// a při každém překreslení znovu: čtyři rozmazané karty nad pohyblivým
-// pozadím a zvlněné odlesky s nekonečnými animacemi stály v Safari snímek
-// za snímkem, i když balíček stál (27. 11. 2026). Lom (url() v
-// backdrop-filter) tam stejně nefunguje. Proto jako na dotyku: plné dlaždice
-// bez rozmazání, odlesky bez zvlnění a bez nekonečných animací (zůstává
-// světlá hrana a pruh podle natočení karty — --glint-* z index.tsx).
-// Totéž pro `lite` (slabší zařízení, návštěvník chce méně pohybu — index.tsx).
-.root[data-webkit][data-theme="grey"] .card,
-.root[data-webkit][data-theme="grey"] .slot[data-swap-index] .card,
-.root[data-lite][data-theme="grey"] .card,
-.root[data-lite][data-theme="grey"] .slot[data-swap-index] .card {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: var(--swap-tile-solid, var(--swap-tile));
-}
-
-.root[data-webkit][data-theme="grey"] .glint,
-.root[data-lite][data-theme="grey"] .glint {
-  animation: none;
-}
-
-.root[data-webkit][data-theme="grey"] .glint::after,
-.root[data-lite][data-theme="grey"] .glint::after {
-  filter: brightness(calc(1 + var(--glint-gain, 0) * 0.9));
-  animation: none;
-}
-
-// Mimo výhled (index.tsx `data-out`) odlesky stojí — dřív běžely, dokud
-// balíček nebyl půl obrazovky daleko (data-away), i když nebyl vidět.
-.root[data-out][data-theme="grey"] .glint,
-.root[data-out][data-theme="grey"] .glint::after {
-  animation-play-state: paused;
-}
-
-// Odlesky se pohybují jen na přední kartě — zadní jsou za ní z větší části
-// schované a jejich nekonečné animace (vlastní vlastnosti @property = přepočet
-// stylu každý snímek) stály ~40 % práce balíčku v klidu.
-.root[data-theme="grey"] .slot:not([data-front]) .glint,
-.root[data-theme="grey"] .slot:not([data-front]) .glint::after {
-  animation-play-state: paused;
-}
-
-/* ---------- Odlesky světla scény (theme="grey") ----------
-   Jako by na skleněné karty svítilo světlo ve scéně: světlá hrana tam, kam
-   světlo dopadá, šikmé zvlněné pruhy odlesku (na kurzor nereagují, světlo
-   se pomalu posouvá — --glint-x/y), občas přejede pruh odlesku a na
-   hranách se třpytí pár drobných jisker. */
-@property --glint-x {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 22%;
-}
-
-@property --glint-y {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 8%;
-}
-
+/* ---------- Světlo na skle (theme="grey") ----------
+   Stálé části (jas zleva shora, hrana s nepatrným duhovým lomem) se malují
+   jednou do karty (.glint). Pohyblivé mají vlastní malou vrstvu zvětšenou
+   transformem a hýbou se jen jím: pruhy podle tahu karty (index.tsx write),
+   odlesk přejíždí jen přes přední kartu. Obojí ke kraji mizí — bez ořezu. */
 .glint {
   display: none;
 }
 
-// Kontejner odlesků: sám nic nekreslí, jen pomalu posouvá světlo (--glint-x/y
-// dědí obě pseudovrstvy). Na kurzor nereaguje.
 .root[data-theme="grey"] .glint {
   display: block;
   position: absolute;
   inset: 0;
-  z-index: 3;
   border-radius: inherit;
   pointer-events: none;
-  mix-blend-mode: screen;
-  // Světlo v prostoru: pomalý posun (glint-drift) plus posun a natočení podle
-  // toho, kam je karta vytažená (index.tsx write: --glint-shift/lift/tilt/gain).
-  --gx: calc(var(--glint-x) + var(--glint-shift, 0%));
-  --gy: calc(var(--glint-y) + var(--glint-lift, 0%));
-  // Světlo dopadá zleva shora: měkký jas, který ke středu karty slábne
-  // (lineární, žádná skvrna). K tomu světlo zezadu, které prochází sklem
-  // z opačné strany (vpravo dole) — úhel i síla jdou s natočením a tahem
-  // karty (--glint-tilt, --glint-gain): při tahu prosvítá víc.
+  // Světlo dopadá zleva shora (měkký jas, který ke středu slábne) a trochu ho
+  // prochází sklem zezadu z opačné strany.
   background:
     linear-gradient(
-      calc(152deg + var(--glint-tilt, 0deg)),
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.035) 26%,
+      152deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0.03) 26%,
       rgba(255, 255, 255, 0) 48%
     ),
     linear-gradient(
-      calc(318deg - var(--glint-tilt, 0deg) * 1.5),
-      rgba(255, 255, 255, calc(0.05 + var(--glint-gain, 0) * 0.07)) 0%,
-      rgba(255, 255, 255, calc(0.015 + var(--glint-gain, 0) * 0.02)) 20%,
+      318deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.015) 20%,
       rgba(255, 255, 255, 0) 38%
     );
-  animation: glint-drift 16s ease-in-out infinite alternate;
-}
-
-@keyframes glint-drift {
-  from {
-    --glint-x: 14%;
-    --glint-y: 6%;
-  }
-
-  to {
-    --glint-x: 30%;
-    --glint-y: 12%;
-  }
 }
 
 // Světlá hrana: nejjasnější u světla, slabě po celém obvodu (jen proužek
-// u okraje — maska vyřízne vnitřek). Bez zvlnění — hrana musí zůstat čistá.
+// u okraje — maska vyřízne vnitřek).
 .root[data-theme="grey"] .glint::before {
   content: "";
   position: absolute;
   inset: 0;
   padding: 1.5px;
   border-radius: inherit;
-  // Nad bílou hranou nepatrný duhový lom (jako hrana skla, která rozkládá
-  // světlo) — jen tón, ne barva.
   background:
-    radial-gradient(55% 45% at var(--gx) var(--gy), rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(55% 45% at 22% 8%, rgba(255, 255, 255, 0.9), transparent 70%),
     linear-gradient(
       140deg,
       rgba(255, 255, 255, 0.5) 0%,
@@ -280,7 +164,7 @@
       rgba(255, 255, 255, 0.14) 100%
     ),
     conic-gradient(
-      from calc(210deg + var(--glint-tilt, 0deg)),
+      from 210deg,
       rgba(150, 215, 255, 0.32),
       rgba(255, 255, 255, 0.04) 16%,
       rgba(255, 175, 225, 0.24) 30%,
@@ -296,104 +180,115 @@
   mask-composite: exclude;
 }
 
-// Odlesky jako pruhy, ne kruh: šikmé proužky světla (široký, tenký, vzdálený),
-// občas přejíždějící pruh a drobné jiskry na hranách — zvlněné filtrem skla
-// (#swap-glass-warp), jako světlo lámané v nerovném skle.
+// Jiskry na hranách.
 .root[data-theme="grey"] .glint::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  filter: url(#swap-glass-warp) brightness(calc(1 + var(--glint-gain, 0) * 0.9));
   background:
     radial-gradient(circle at 13% 1.2%, rgba(255, 255, 255, 0.95) 0 1.4px, transparent 4.5px),
     radial-gradient(circle at 98.6% 24%, rgba(255, 255, 255, 0.8) 0 1.1px, transparent 3.8px),
-    radial-gradient(circle at 1.4% 66%, rgba(255, 255, 255, 0.7) 0 1px, transparent 3.2px),
-    // Hlavní pruh: měkké okraje a ostré jasné jádro (světlo lámané hranou).
-    linear-gradient(
-      calc(116deg + var(--glint-tilt, 0deg)),
-      transparent calc(var(--gx) - 8%),
-      rgba(255, 255, 255, 0.03) calc(var(--gx) - 4%),
-      rgba(255, 255, 255, 0.1) calc(var(--gx) - 1.4%),
-      rgba(255, 255, 255, 0.26) calc(var(--gx) - 0.8%),
-      rgba(255, 255, 255, 0.1) calc(var(--gx) - 0.2%),
-      rgba(255, 255, 255, 0.03) calc(var(--gx) + 3%),
-      transparent calc(var(--gx) + 6%)
-    ),
-    linear-gradient(
-      calc(109deg + var(--glint-tilt, 0deg)),
-      transparent calc(var(--gx) + 9%),
-      rgba(255, 255, 255, 0.08) calc(var(--gx) + 10.5%),
-      transparent calc(var(--gx) + 12%)
-    ),
-    linear-gradient(
-      calc(122deg + var(--glint-tilt, 0deg)),
-      transparent calc(var(--gx) + 38%),
-      rgba(255, 255, 255, 0.05) calc(var(--gx) + 40%),
-      transparent calc(var(--gx) + 43%)
-    ),
-    linear-gradient(
-      115deg,
-      transparent 42%,
-      rgba(255, 255, 255, 0.07) 48%,
-      rgba(255, 255, 255, 0.02) 52%,
-      transparent 58%
-    );
-  background-repeat: no-repeat;
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    280% 100%;
-  animation:
-    glint-sweep 11s ease-in-out infinite,
-    glint-twinkle 3.4s ease-in-out infinite;
+    radial-gradient(circle at 1.4% 66%, rgba(255, 255, 255, 0.7) 0 1px, transparent 3.2px);
 }
 
-@keyframes glint-sweep {
-  0%,
-  60% {
-    background-position:
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      120% 0;
-  }
-
-  88%,
-  100% {
-    background-position:
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      0 0,
-      -20% 0;
-  }
+// Pruhy: třetinová vrstva (index.tsx LIGHT_SCALE) přes celou kartu.
+.streaks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / 3);
+  height: calc(100% / 3);
+  z-index: 1;
+  background: var(--swap-streaks) 0 0 / 100% 100% no-repeat;
+  transform: scale(3);
+  transform-origin: 0 0;
+  opacity: 0.72;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
-@keyframes glint-twinkle {
-  0%,
-  100% {
+// Odlesk, který přes přední kartu jednou za čas přejede: čtvrtinová vrstva,
+// animuje se jen její transform a průhlednost. Rozsvítí se až nad kartou
+// a zhasne dřív, než dojede ke kraji. Jinde než vpředu se nekreslí.
+.sheen {
+  display: none;
+}
+
+.slot[data-front] .sheen {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12%;
+  height: 25%;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.03) 35%,
+    rgba(255, 255, 255, 0.075) 50%,
+    rgba(255, 255, 255, 0.03) 65%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask: linear-gradient(transparent 1%, #000 16%, #000 84%, transparent 99%);
+  mask: linear-gradient(transparent 1%, #000 16%, #000 84%, transparent 99%);
+  transform-origin: 0 0;
+  transform: translate3d(0, 0, 0) scale(4);
+  opacity: 0;
+  pointer-events: none;
+  animation: sheen-sweep 9s cubic-bezier(0.45, 0, 0.25, 1) 1.4s infinite;
+  will-change: transform, opacity;
+}
+
+// Procenta jsou z malé vrstvy: 100 % = 12 % šířky karty.
+@keyframes sheen-sweep {
+  0% {
+    transform: translate3d(20%, 0, 0) scale(4);
+    opacity: 0;
+  }
+
+  8%,
+  18% {
     opacity: 1;
   }
 
-  50% {
-    opacity: 0.75;
+  28%,
+  100% {
+    transform: translate3d(420%, 0, 0) scale(4);
+    opacity: 0;
+  }
+}
+
+// Mimo výhled světlo stojí a vrstvy se pouští.
+.root[data-out] .sheen,
+.root[data-out] .slot[data-front] .sheen {
+  display: none;
+}
+
+.root[data-out] .streaks,
+.root[data-out] .shade {
+  will-change: auto;
+}
+
+// Dotyk: bez přejíždějícího odlesku a bez vlastní vrstvy pruhů (paměť grafiky
+// na telefonu) — pruhy se namalují do karty.
+@media (hover: none) and (pointer: coarse) {
+  .slot[data-front] .sheen {
+    display: none;
+  }
+
+  .streaks {
+    will-change: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .root[data-theme="grey"] .glint,
-  .root[data-theme="grey"] .glint::after {
-    transition: none;
-    animation: none;
+  .slot[data-front] .sheen {
+    display: none;
   }
+}
+
+:global(html[data-motion="reduced"]) .slot[data-front] .sheen {
+  display: none;
 }

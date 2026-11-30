@@ -25,6 +25,7 @@ import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "
 import { useAnimationFrame, useInView } from "framer-motion";
 import { usePerformance } from "@/providers/PerformanceProvider";
 import { useRefRegistry } from "@/providers/RefContext";
+import { useCovered } from "@/lib/covered";
 import { createMeasure, type MeasureSettings } from "./engine";
 import styles from "./styles.module.scss";
 import { ACCENT, SNOW, SNOW_RGB } from "@/lib/palette";
@@ -241,9 +242,10 @@ export default function MeasureText({
     };
   }, [live, key, registry, variant]);
 
-  // Smyčka frameru; mimo záběr se nekreslí nic.
+  // Smyčka frameru; mimo záběr a pod oknem sekce se nekreslí nic.
+  const covered = useCovered();
   useAnimationFrame((_, delta) => {
-    if (inView) engineRef.current?.tick(delta / 1000);
+    if (inView && !covered) engineRef.current?.tick(delta / 1000);
   });
 
   return (

@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import { usePerformance } from "@/providers/PerformanceProvider";
+import { useCovered } from "@/lib/covered";
 import styles from "./styles.module.scss";
 import { ACCENT } from "@/lib/palette";
 
@@ -19,6 +20,8 @@ export default function ShaderBackground() {
   // Obojí se zjišťuje až po mountu, takže server i první render klienta
   // shodně vykreslí shader a k hydratační chybě nedojde.
   const { heavy, reducedMotion } = usePerformance();
+  // Pod oknem sekce není vidět — nekreslí se.
+  const covered = useCovered();
 
   if (!heavy || reducedMotion) {
     return (
@@ -30,7 +33,7 @@ export default function ShaderBackground() {
   }
 
   return (
-    <div className={styles.layer} aria-hidden="true">
+    <div className={styles.layer} data-page-backdrop="" aria-hidden="true">
       <div className={styles.overlay} />
       <Landscape
         className={styles.canvas}
@@ -139,7 +142,7 @@ export default function ShaderBackground() {
         vignette={0.2}
         opacity={1}
         /* ---------- Běh a výkon ---------- */
-        paused={false}
+        paused={covered}
         adaptiveQuality={true}
         // Celé plátno (terén i částice) jede na 30 fps. Pozadí se vlní
         // pomalu a pod obsahem, rozdíl proti 60 není vidět, práce je

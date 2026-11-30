@@ -13,6 +13,7 @@ import SketchReveal from "@/components/common/sketch-reveal";
 import { lerp, PORTRAIT_TABLET, useLandscapeFluid, useMedia } from "@/lib/fluid";
 import { BuildCard, CardBadge, CardScramble, CardSketch, CardType, ShuffleTags } from "./cards";
 import { useT } from "@/lib/i18n";
+import { useCovered } from "@/lib/covered";
 import styles from "./styles.module.scss";
 
 /* ------------------------------------------------------------ tvar obsahu -- */
@@ -394,6 +395,8 @@ export default function AboutMe({ content = null, banners: projectBanners = null
   // Ve Studiu (editační rám) bez animací — překryv čte a přepisuje DOM.
   const editing = inStudio();
   const { go } = useGate();
+  // Pod oknem sekce (Služby, Spolupráce) částice stojí.
+  const covered = useCovered();
   const reduce = useReducedMotion();
   const enter = (delay: number) => (reduce ? { duration: 0 } : { duration: RISE_TIME, ease: ENTRANCE, delay });
   const [leadGo, setLeadGo] = useState(false);
@@ -574,7 +577,7 @@ export default function AboutMe({ content = null, banners: projectBanners = null
             cursorStrength={0.02}
             cursorRadius={120}
             dpr={1.5}
-            paused={!go}
+            paused={!go || covered}
           />
         ) : null}
         </SketchReveal>

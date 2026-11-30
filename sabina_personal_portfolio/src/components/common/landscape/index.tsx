@@ -812,7 +812,8 @@ export const Landscape = ({
         <Canvas
           orthographic
           dpr={ceiling}
-          frameloop={awake ? "always" : "demand"}
+          // Pozastavené plátno se ani nekreslí (poslední snímek zůstane stát).
+          frameloop={awake && !paused ? "always" : "demand"}
           gl={{
             antialias: false,
             alpha: true,

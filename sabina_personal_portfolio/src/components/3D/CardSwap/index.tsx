@@ -3,6 +3,15 @@
 // z CardSwap: pružinová fyzika per karta (x, y, z, natočení, pozice),
 // perspektiva řízená kurzorem, rozestoupení při hoveru, ztmavení hloubky.
 //
+// VÝKON (30. 11. 2026): za běhu se mění jen transformy a průhlednost — žádný
+// backdrop-filter, SVG filtr, mix-blend-mode ani animace, která by kartu znovu
+// malovala. Každá karta je jedna vrstva (will-change) a PAMĚŤ je to hlavní:
+// když grafice dojde, karty problikávají prázdné (ověřeno s Chrome
+// --force-gpu-mem-available-mb). Proto se balíček zmenšuje přes `zoom` (vrstva
+// má velikost, ve které je vidět, ne 880 × 1120 × hustota displeje), světlo
+// a ztmavení jsou malé vrstvy zvětšené transformem a nic se neořezává (ořez
+// zaobleným rohem = další plocha v paměti na každou kartu).
+//
 // Úprava pro web: `tilt` — každá karta je natočená kolem svislé osy (jako
 // původní karty služeb v Info, rotateY -13°), jen vlastní karty
 // (`children`), bez ukázkových položek. `fitBy="height"` přizpůsobí
@@ -24,18 +33,15 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
   type CSSProperties,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import styles from "./styles.module.scss";
-import { INK, SNOW, SNOW_RGB } from "@/lib/palette";
+import { ACCENT_RGB, INK, SNOW, SNOW_RGB } from "@/lib/palette";
 import { isWebKit } from "@/lib/device";
 import { useT } from "@/lib/i18n";
-
-const noSubscribe = () => () => {};
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -44,16 +50,49 @@ const FROST_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.11 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>",
 )}") 0 0 / 180px 180px`;
 
+// Zvlněné pruhy světla na skle jako jeden obrázek (dřív přechody zvlněné živým
+// SVG filtrem): hlavní pruh s ostrým jádrem, tenký vedle a vzdálený. Ke kraji
+// mizí (maska), takže se při posunu nemusí ořezávat tvarem karty.
+const STREAKS_SVG = [
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 1120' preserveAspectRatio='none'><defs>",
+  "<filter id='a' x='-30%' y='-10%' width='160%' height='120%'><feGaussianBlur stdDeviation='16'/></filter>",
+  "<filter id='b' x='-30%' y='-10%' width='160%' height='120%'><feGaussianBlur stdDeviation='2.4'/></filter>",
+  "<linearGradient id='h'><stop offset='0' stop-color='#000'/><stop offset='.1' stop-color='#fff'/><stop offset='.9' stop-color='#fff'/><stop offset='1' stop-color='#000'/></linearGradient>",
+  "<linearGradient id='v' x2='0' y2='1'><stop offset='0' stop-color='#000'/><stop offset='.08' stop-color='#000' stop-opacity='0'/><stop offset='.92' stop-color='#000' stop-opacity='0'/><stop offset='1' stop-color='#000'/></linearGradient>",
+  "<mask id='m'><rect width='880' height='1120' fill='url(#h)'/><rect width='880' height='1120' fill='url(#v)'/></mask></defs>",
+  "<g mask='url(#m)' fill='none' stroke='#fff' stroke-linecap='round'><g filter='url(#a)'>",
+  "<path d='M376 -40C340 110 336 210 262 400S178 640 112 800 70 1010 40 1180' stroke-width='52' stroke-opacity='.08'/>",
+  "<path d='M486 -40C452 150 438 250 384 420S300 700 246 830 180 1040 150 1180' stroke-width='34' stroke-opacity='.05'/>",
+  "<path d='M900 360C826 520 800 640 742 780S650 1030 610 1180' stroke-width='58' stroke-opacity='.04'/></g><g filter='url(#b)'>",
+  "<path d='M374 -40C338 110 334 210 260 400S176 640 110 800 68 1010 38 1180' stroke-width='6' stroke-opacity='.24'/>",
+  "<path d='M484 -40C450 150 436 250 382 420S298 700 244 830 178 1040 148 1180' stroke-width='3' stroke-opacity='.08'/></g></g></svg>",
+].join("");
+const STREAKS = `url("data:image/svg+xml,${encodeURIComponent(STREAKS_SVG)}")`;
+
 const THEMES: Record<"dark" | "light" | "grey", Record<string, string>> = {
   // Šedá karet služeb (jako karty na telefonu, rgb(54, 56, 57)) jako MLÉČNÉ
-  // SKLO: průsvitná s jemným tónem a zrnem, podklad silně rozmazaný a po
-  // okrajích zvlněný (styles .root[data-theme="grey"] .card, filtr
-  // #swap-glass-warp) — karty za ní jsou jen měkké tvary, texty nečitelné.
-  // Světlý odlesk shora a jemná vnitřní záře. Na dotyku (bez rozmazání) plná
-  // varianta --swap-tile-solid, ať zadní karty neprosvítají ostře.
+  // SKLO — ZAPEČENÉ do plné dlaždice (30. 11. 2026). Dřív bylo živé: rozmazaný
+  // podklad (backdrop-filter) přes SVG šum (feTurbulence, počítá ho procesor)
+  // na čtyřech 3D kartách, v každém snímku znovu. Grafika nestíhala obsah karet
+  // a ty problikávaly do prázdna; saturace se přes tři karty sčítala do modra.
+  // Teď: zrno, světlo shora a měkký tvar karty, která za touhle stojí
+  // (rozmazaný okraj a šmouhy textů) — namaluje se jednou a karta se už jen
+  // posouvá.
   grey: {
-    "--swap-tile": `${FROST_GRAIN}, linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0) 60%), radial-gradient(125% 118% at 50% 44%, rgba(54, 56, 57, 0.66) 50%, rgba(54, 56, 57, 0.5) 80%, rgba(54, 56, 57, 0.3) 100%)`,
-    "--swap-tile-solid": `${FROST_GRAIN}, linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 38%, rgba(255, 255, 255, 0) 60%), rgb(54, 56, 57)`,
+    "--swap-tile": [
+      FROST_GRAIN,
+      "linear-gradient(160deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.045) 38%, rgba(255, 255, 255, 0) 60%)",
+      // Šmouhy textů a ilustrace karty vzadu.
+      "radial-gradient(21% 3.4% at 64% 30%, rgba(255, 255, 255, 0.075), transparent)",
+      `radial-gradient(17% 3.6% at 62% 36.5%, rgba(${ACCENT_RGB}, 0.13), transparent)`,
+      "radial-gradient(26% 4% at 68% 46%, rgba(255, 255, 255, 0.04), transparent)",
+      `radial-gradient(7% 5% at 72% 80%, rgba(${ACCENT_RGB}, 0.1), transparent)`,
+      `radial-gradient(6% 2.4% at 92% 75%, rgba(${ACCENT_RGB}, 0.1), transparent)`,
+      // Její levý okraj (měkký stín) a plocha o chlup světlejší.
+      "radial-gradient(5% 46% at 43% 56%, rgba(0, 0, 0, 0.12), transparent)",
+      "radial-gradient(58% 50% at 98% 55%, rgba(255, 255, 255, 0.07) 70%, rgba(255, 255, 255, 0) 100%)",
+      "linear-gradient(172deg, rgb(66, 68, 70) 0%, rgb(57, 59, 61) 42%, rgb(54, 56, 58) 100%)",
+    ].join(", "),
     "--swap-tile-edge": `rgba(${SNOW_RGB}, 0.22)`,
     "--swap-tile-highlight": `rgba(${SNOW_RGB}, 0.32)`,
     // Tloušťka skla: světlejší pruh pod horní hranou, tmavší nad spodní, jemný
@@ -63,6 +102,7 @@ const THEMES: Record<"dark" | "light" | "grey", Record<string, string>> = {
     "--swap-shadow": "0 30px 60px -24px rgba(0, 0, 0, 0.5), 0 10px 24px -12px rgba(0, 0, 0, 0.3)",
     "--swap-ink": SNOW,
     "--swap-shade": "#1f2022",
+    "--swap-streaks": STREAKS,
   },
   dark: {
     "--swap-tile": "linear-gradient(180deg, #3a3644 0%, #27242f 100%)",
@@ -86,6 +126,9 @@ const THEMES: Record<"dark" | "light" | "grey", Record<string, string>> = {
 };
 
 const PERSPECTIVE = 900;
+// Pruhy světla jsou měkké — vrstva je tolikrát menší a zvětší se transformem
+// (styles .streaks; musí sedět). Na paměti grafiky 9× méně.
+const LIGHT_SCALE = 3;
 const TAU = Math.PI * 2;
 const STEP = 1 / 240;
 const PAD = 32;
@@ -149,7 +192,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & 
     <div ref={ref} {...rest} className={[styles.card, className].filter(Boolean).join(" ")}>
       {children}
       <span className={styles.rim} aria-hidden="true" />
-      {/* Odlesky světla scény (jen theme="grey", styles .glint). */}
+      {/* Stálé světlo a hrana skla (jen theme="grey", styles .glint). */}
       <span className={styles.glint} aria-hidden="true" />
     </div>
   ),
@@ -190,9 +233,8 @@ type CardSwapProps = {
   align?: "center" | "start" | "end";
   theme?: "dark" | "light" | "grey";
   /**
-   * Lehčí sklo (27. 11. 2026): plné dlaždice bez rozmazání, odlesky bez
-   * zvlnění a nekonečných animací — jako v Safari (data-webkit). Pro slabší
-   * zařízení a pro návštěvníka, který chce méně pohybu.
+   * Bez pohyblivého světla (přejíždějící odlesk) — pro slabší zařízení a pro
+   * návštěvníka, který chce méně pohybu.
    */
   lite?: boolean;
   onCardClick?: (index: number) => void;
@@ -215,10 +257,10 @@ type DeckCard = {
   top: number;
   under: boolean;
   v: Vec;
-  /** Poslední zapsané hodnoty odlesků (write) — zapisuje se jen při změně. */
-  glint?: string;
-  /** Vrstva odlesků karty (.glint) — proměnné --glint-* se píšou na ni. */
-  glintEl?: HTMLElement | null;
+  /** Pruhy odlesků — vlastní vrstva, hýbe se jen transformem. */
+  streaks: HTMLSpanElement | null;
+  /** Poslední zapsané styly (write) — píše se jen, co se změnilo. */
+  last: Record<string, string>;
 } & Vec;
 
 const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
@@ -257,14 +299,9 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
     const t = useT();
     const rootRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
-    // Safari / iOS (lib/device isWebKit): na serveru i v prvním renderu false,
-    // pak skutečnost — bez nesouladu hydratace.
-    const webkit = useSyncExternalStore(noSubscribe, isWebKit, () => false);
     const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
     const shadeRefs = useRef<(HTMLSpanElement | null)[]>([]);
-    // Lom podkladu u skla (theme="grey"): posun obrazu za kartou podle její
-    // polohy — feOffset ve filtru každé karty (#swap-glass-warp-<index>).
-    const refractRefs = useRef<(SVGFEOffsetElement | null)[]>([]);
+    const streakRefs = useRef<(HTMLSpanElement | null)[]>([]);
     const apiRef = useRef<{ next: () => void; prev: () => void; refresh: () => void } | null>(null);
 
     const cards = useMemo(() => Children.toArray(children).filter(isValidElement), [children]);
@@ -338,6 +375,8 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       const deck: DeckCard[] = Array.from({ length: count }, (_, index) => ({
         el: slotRefs.current[index],
         shade: shadeRefs.current[index],
+        streaks: streakRefs.current[index],
+        last: {},
         index,
         pos: index,
         from: index,
@@ -413,60 +452,53 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         return 10 + (count - card.pos) * 2;
       };
 
+      // Zápis stylu jen při změně: stejná hodnota by každý snímek zbytečně
+      // zneplatnila styl karty (a pořadí / kurzor se mění jen při přeskládání).
+      const put = (card: DeckCard, key: string, node: HTMLElement | null, prop: "transform" | "zIndex" | "opacity" | "visibility" | "cursor", value: string) => {
+        if (!node || card.last[key] === value) return;
+        card.last[key] = value;
+        node.style[prop] = value;
+      };
+
       const write = (card: DeckCard, s: S) => {
         const { el, shade } = card;
         if (!el) return;
-        el.style.transform = `translate3d(${card.x.toFixed(2)}px, ${card.y.toFixed(2)}px, ${card.z.toFixed(2)}px) rotateY(${s.tilt}deg) rotate(${card.r.toFixed(3)}deg) skewY(${s.skew}deg)`;
-        el.style.zIndex = String(layerOf(card));
+        put(card, "t", el, "transform", `translate3d(${card.x.toFixed(2)}px, ${card.y.toFixed(2)}px, ${card.z.toFixed(2)}px) rotateY(${s.tilt}deg) rotate(${card.r.toFixed(3)}deg) skewY(${s.skew}deg)`);
+        put(card, "z", el, "zIndex", String(layerOf(card)));
         const fade = clamp(s.visible - card.p, 0, 1);
-        el.style.opacity = fade < 1 ? fade.toFixed(3) : "";
-        el.style.visibility = fade <= 0.001 ? "hidden" : "";
-        if (shade) {
-          const depthT = clamp(card.p / Math.max(1, s.visible - 1), 0, 1);
-          shade.style.opacity = (s.dim * 0.62 * depthT).toFixed(3);
+        put(card, "o", el, "opacity", fade < 1 ? fade.toFixed(3) : "");
+        put(card, "v", el, "visibility", fade <= 0.001 ? "hidden" : "");
+        const depthT = clamp(card.p / Math.max(1, s.visible - 1), 0, 1);
+        put(card, "s", shade, "opacity", (s.dim * 0.62 * depthT).toFixed(3));
+        put(card, "c", el, "cursor", card.phase === "drag" ? "grabbing" : card.pos > 0 ? "pointer" : s.draggable ? "grab" : "");
+        const front = card.pos === 0 ? "1" : "0";
+        if (card.last.f !== front) {
+          card.last.f = front;
+          el.toggleAttribute("data-front", card.pos === 0);
         }
-        el.style.cursor = card.phase === "drag" ? "grabbing" : card.pos > 0 ? "pointer" : s.draggable ? "grab" : "";
-        if (card.pos === 0) el.setAttribute("data-front", "");
-        else el.removeAttribute("data-front");
 
         // Odlesky (theme="grey") podle polohy karty: světlo stojí v prostoru,
-        // karta se pod ním hýbe — posun od klidové polohy posune odlesky
-        // opačně, natočení karty změní jejich úhel a v pohybu jsou jasnější.
-        // Zapisuje se jen při změně (styl karty se jinak nepřepočítává).
+        // karta se pod ním hýbe — pruhy odjedou opačně, natočí se s kartou
+        // a v pohybu zesílí. Jen transform a průhlednost jejich vlastní vrstvy,
+        // nic se znovu nemaluje.
         const rest = slot(Math.max(0, card.pos), s);
         const mx = (card.x - rest.x) / Math.max(1, s.width);
         const my = (card.y - rest.y) / Math.max(1, s.height);
-        const shift = clamp(-mx * 70, -45, 45);
-        const lift = clamp(-my * 40, -25, 25);
-        const tilt = clamp(card.r * 2.4, -24, 24);
+        // Procenta z malé vrstvy (LIGHT_SCALE× menší než karta).
+        const shift = clamp(-mx * 14, -9, 9) * LIGHT_SCALE;
+        const lift = clamp(-my * 10, -6, 6) * LIGHT_SCALE;
+        const turn = clamp(card.r * 0.5, -5, 5);
         const gain = clamp(Math.hypot(mx, my) * 1.6 + Math.abs(card.r) / 18, 0, 1);
-        const glint = `${shift.toFixed(1)}|${lift.toFixed(1)}|${tilt.toFixed(1)}|${gain.toFixed(2)}`;
-        if (glint !== card.glint) {
-          card.glint = glint;
-          // Na vrstvu odlesků, ne na slot: --glint-* se dědí a na slotu se
-          // s každým snímkem přeskládání přepočítával styl celé karty (text,
-          // kresba) — ~1 ms na snímek (27. 11. 2026). Čte je jen .glint.
-          if (card.glintEl === undefined) card.glintEl = el.querySelector<HTMLElement>(`.${styles.glint}`);
-          const target = card.glintEl ?? el;
-          target.style.setProperty("--glint-shift", `${shift.toFixed(1)}%`);
-          target.style.setProperty("--glint-lift", `${lift.toFixed(1)}%`);
-          target.style.setProperty("--glint-tilt", `${tilt.toFixed(1)}deg`);
-          target.style.setProperty("--glint-gain", gain.toFixed(2));
-          // Světlo zezadu prochází sklem pod jiným úhlem: obraz za kartou se
-          // posune (lom) proti pohybu karty.
-          // Safari lom v backdrop-filter neumí — atributy by jen překreslovaly.
-          const refract = isWebKit() ? null : refractRefs.current[card.index];
-          if (refract) {
-            refract.setAttribute("dx", (-mx * 46).toFixed(1));
-            refract.setAttribute("dy", (-my * 30 + card.r * 0.6).toFixed(1));
-          }
-        }
+        put(card, "gt", card.streaks, "transform", `translate3d(${shift.toFixed(2)}%, ${lift.toFixed(2)}%, 0) scale(${LIGHT_SCALE}) rotate(${turn.toFixed(2)}deg)`);
+        put(card, "go", card.streaks, "opacity", (0.72 + gain * 0.28).toFixed(2));
       };
 
+      let origin = "";
       const writeStage = (s: S) => {
-        const ox = s.bounds.originX + state.px;
-        const oy = s.bounds.originY + state.py;
-        stage.style.perspectiveOrigin = `${ox.toFixed(2)}px ${oy.toFixed(2)}px`;
+        const next = `${(s.bounds.originX + state.px).toFixed(2)}px ${(s.bounds.originY + state.py).toFixed(2)}px`;
+        if (next === origin) return;
+        origin = next;
+        stage.style.perspectiveOrigin = next;
       };
 
       const integrate = (card: DeckCard, target: Vec, omega: number, zeta: number, dt: number) => {
@@ -664,7 +696,12 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
             : Math.min(1, w / s.bounds.width, h > 0 ? h / s.bounds.height : 1);
         state.scale = scale > 0 ? scale : 1;
         const shift = s.align === "start" ? "0" : s.align === "end" ? "-100%" : "-50%";
-        stage.style.transform = `translate(${shift}, -50%) scale(${state.scale.toFixed(4)})`;
+        // `zoom`, ne `scale()`: vrstvy karet se drží ve velikosti na obrazovce.
+        // Safari zůstává u `scale()` — `zoom` tam jednotky okna uvnitř karty
+        // počítá jinak (posunuté číslo karty).
+        const zoom = !isWebKit();
+        stage.style.zoom = zoom ? state.scale.toFixed(4) : "";
+        stage.style.transform = `translate(${shift}, -50%)${zoom ? "" : ` scale(${state.scale.toFixed(4)})`}`;
       };
 
       const local = (event: PointerEvent) => {
@@ -866,9 +903,12 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
           deck.forEach((card) => {
             const el = slotRefs.current[card.index];
             const shade = shadeRefs.current[card.index];
-            if (el === card.el && shade === card.shade) return;
+            const streaks = streakRefs.current[card.index];
+            if (el === card.el && shade === card.shade && streaks === card.streaks) return;
             card.el = el;
             card.shade = shade;
+            card.streaks = streaks;
+            card.last = {};
             write(card, s);
           });
           if (s.autoplay !== state.autoplay || s.delay !== state.delay) {
@@ -992,38 +1032,8 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         aria-label={t({ cs: "Karty", en: "Cards" })}
         onKeyDown={onKeyDown}
         data-theme={theme}
-        // Safari / iOS: bez drahého skla (styles — [data-webkit]).
-        data-webkit={webkit || undefined}
         data-lite={lite || undefined}
       >
-        {/* Sklo (theme="grey"): zvlnění podkladu u průsvitných okrajů karty —
-            backdrop-filter na .card odkazuje na tenhle filtr (styles). Šum
-            s nízkou frekvencí posune podklad o pár px; střed karty je skoro
-            plný, takže zvlnění je vidět hlavně po stranách. */}
-        {theme === "grey" ? (
-          <svg className={styles.glassDefs} aria-hidden="true" focusable="false">
-            <filter id="swap-glass-warp" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="7" result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="38" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-            {/* Filtr podkladu každé karty: zvlnění + posun (lom) podle toho, kam
-                je karta vytažená — feOffset píše write() v efektu. */}
-            {cards.map((_, i) => (
-              <filter key={i} id={`swap-glass-warp-${i}`} x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-                <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed={7 + i} result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="38" xChannelSelector="R" yChannelSelector="G" result="warped" />
-                <feOffset
-                  ref={(node) => {
-                    refractRefs.current[i] = node;
-                  }}
-                  in="warped"
-                  dx="0"
-                  dy="0"
-                />
-              </filter>
-            ))}
-          </svg>
-        ) : null}
         <div ref={stageRef} className={styles.stage} data-align={align}>
           {cards.map((card, index) => (
             <div
@@ -1042,6 +1052,20 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
                 className={styles.shade}
                 aria-hidden="true"
               />
+              {/* Světlo na skle (theme="grey"): pruhy, které se s tahem karty
+                  posunou, a odlesk, který přes přední kartu občas přejede. */}
+              {theme === "grey" ? (
+                <>
+                  <span
+                    ref={(node) => {
+                      streakRefs.current[index] = node;
+                    }}
+                    className={styles.streaks}
+                    aria-hidden="true"
+                  />
+                  {lite ? null : <span className={styles.sheen} aria-hidden="true" />}
+                </>
+              ) : null}
             </div>
           ))}
         </div>
