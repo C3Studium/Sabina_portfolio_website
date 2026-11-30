@@ -309,7 +309,8 @@ export default function Hero({
   // bylo vidět až po Obnovit. Úprava v místě nechá nový text rovnou v DOMu
   // (překryv je „optimistický": DOM je jeho stav), stejně jako u bílého textu.
   // Mimo Studio se přelévá (TextMorph).
-  const renderGreen = (word: Word) =>
+  // `tail` = tečka za posledním slovem; stojí hned za slovem, které platí.
+  const renderGreen = (word: Word, tail = false) =>
     editing ? (
       <span className={styles.editWord}>
         <span {...editable(word.id ?? null, "final")}>{word.final}</span>
@@ -321,11 +322,8 @@ export default function Hero({
         ) : null}
       </span>
     ) : (
-      <TextMorph words={[word.intro, word.final]} index={wordIndex} />
+      <TextMorph words={[word.intro, word.final]} index={wordIndex} tail={tail ? "." : undefined} tailClassName={styles.dot} />
     );
-  // Bílá tečka za posledním zeleným slovem čeká na první kombinaci —
-  // jinak by na třetím řádku visela sama.
-  const dotClass = wordIndex < 0 ? `${styles.dot} ${styles.dotWait}` : styles.dot;
   const scrollHint = text(copy?.scrollHint, FALLBACK_SCROLL_HINT);
   const portrait = picture(copy?.portrait, FALLBACK_PORTRAIT);
   const cards = cardsFrom(projects);
@@ -578,6 +576,9 @@ export default function Hero({
                 {rows.map((row, index) => {
                   const white = whiteOf(row);
                   const rowGreens = greensIn(index);
+                  // Bílá tečka za posledním slovem nadpisu: nese ji zelené
+                  // slovo (TextMorph), jen bez něj a ve Studiu stojí sama.
+                  const last = index === rows.length - 1;
                   return (
                     <span key={index} className={styles.headlineRow}>
                       {/* Vnitřní obal kvůli pohybu řádku. */}
@@ -593,11 +594,10 @@ export default function Hero({
                         {rowGreens.map((word, j) => (
                           <Fragment key={j}>
                             {white || j > 0 ? " " : null}
-                            <span className={`hl ${styles.accent}`}>{renderGreen(word)}</span>
+                            <span className={`hl ${styles.accent}`}>{renderGreen(word, last && j === rowGreens.length - 1)}</span>
                           </Fragment>
                         ))}
-                        {/* Tečka za posledním zeleným slovem. */}
-                        {index === rows.length - 1 ? <span className={dotClass}>.</span> : null}
+                        {last && (editing || !rowGreens.length) ? <span className={styles.dot}>.</span> : null}
                       </motion.span>
                     </span>
                   );

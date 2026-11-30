@@ -100,14 +100,9 @@ $track-width: 160vw;
       color: $accent;
     }
 
+    // Dokud zelené slovo není (úvod) a když se přelévá, tečka čeká (TextMorph).
     .dot {
       color: var(--snow);
-      transition: opacity 0.5s ease 0.2s;
-    }
-
-    // Během úvodu, dokud zelená slova nejsou, tečka čeká.
-    .dotWait {
-      opacity: 0;
     }
 
   }

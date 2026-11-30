@@ -101,6 +101,13 @@ type TextMorphProps = {
   measure?: boolean;
   /** Násobek rozlišení plátna — slovo zvětšované rodičem (jmenovka kurzoru). */
   renderScale?: number;
+  /**
+   * Znak za slovem (tečka). Stojí vždy hned za PLATNÝM slovem — řádek drží
+   * šířku nejdelšího z nich, takže za celou komponentou by odskočil
+   * (anglicky „campaigns" → „results": tečka visela dvě písmena vedle).
+   */
+  tail?: string;
+  tailClassName?: string;
   className?: string;
 };
 
@@ -111,6 +118,8 @@ export default function TextMorph({
   pairLetters = settings.pairLetters,
   measure = true,
   renderScale = 1,
+  tail,
+  tailClassName,
   className,
 }: TextMorphProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -241,6 +250,24 @@ export default function TextMorph({
         </span>
         ),
       )}
+      {/* Znak za každým slovem zvlášť: odsadí ho neviditelná kopie slova
+          (CSS `content`, ne text — vyhledávač ji nečte). Vidět je jen ten
+          za platným slovem, během přechodu žádný. */}
+      {tail
+        ? words.map((word, i) =>
+            i !== domIndex && !mounted ? null : (
+              <span
+                key={`tail-${i}`}
+                data-word={word}
+                data-on={i === settled || undefined}
+                aria-hidden={i === domIndex ? undefined : true}
+                className={[styles.tail, tailClassName].filter(Boolean).join(" ")}
+              >
+                {tail}
+              </span>
+            ),
+          )
+        : null}
     </span>
   );
 }
