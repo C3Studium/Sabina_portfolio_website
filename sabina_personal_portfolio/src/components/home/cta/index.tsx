@@ -6,7 +6,8 @@ import ScrollBend, { type ScrollBendHandle, type ScrollBendItem } from "@/compon
 import type { FlexControls } from "@/components/3D/FlexCarousel";
 import { FLAT_LENS } from "../flat-lens";
 import IntroBanners from "@/motion/intro/IntroBanners";
-import { drawReviewCard } from "./review-card";
+import { drawIconCard, drawReviewCard } from "./review-card";
+import { MIN_CARDS, REVIEW_ICONS, type ReviewIcon } from "./review-icons";
 import SketchReveal from "@/components/common/sketch-reveal";
 import MeasureText from "@/components/common/measure-text";
 import TextMorph from "@/components/common/text-morph";
@@ -54,21 +55,6 @@ const FALLBACK = {
     ["Odpovím do", false],
     ["24 hodin", true],
   ] as MarkedLine,
-  // ZÁSTUPNÁ recenze podle návrhu — text, jméno i čísla čekají na skutečné.
-  // Ve Studiu je to dokument v Recenzích; na webu se ukazuje první podle pořadí.
-  review: {
-    name: "Lucie K.",
-    role: "Brand manažerka, LUNE",
-    logo: null,
-    stars: 5,
-    text: [
-      [
-        "Sabina úplně proměnila náš vizuální styl. Bannery nejenom skvěle vypadají, ale hlavně přinášejí výsledky. Komunikace byla bez zádrhelů, termíny sedly a",
-        false,
-      ],
-      ["dopad byl skutečný.", true],
-    ],
-  } as Reference,
   stats: [
     { value: "100+", label: "Odevzdaných bannerů" },
     { value: "50+", label: "Spokojených klientů" },
@@ -208,40 +194,6 @@ const STRIP = {
 // na výzvu — tažení písmen (MeasureText) modal neotevře.
 const CLICK_SLOP = 6;
 
-// ZÁSTUPNÉ recenze navíc (do pásu), dokud ve Studiu nejsou skutečné.
-const MORE_REVIEWS: Reference[] = [
-  {
-    name: "Tomáš R.",
-    role: "Majitel e-shopu, Vikio",
-    logo: null,
-    stars: 5,
-    text: [
-      ["Bannery na Black Friday jsme měli hotové dřív, než jsme čekali. Proklik se zvedl o třetinu a", false],
-      ["kampaň se zaplatila první týden.", true],
-    ],
-  },
-  {
-    name: "Petra M.",
-    role: "Marketing, Mistr Pet",
-    logo: null,
-    stars: 5,
-    text: [
-      ["Oceňuji, jak rychle Sabina pochopila naši značku. Každý formát sedí na svou síť a", false],
-      ["vizuály drží jednotný styl.", true],
-    ],
-  },
-  {
-    name: "Jan K.",
-    role: "Jednatel, Bruzek reality",
-    logo: null,
-    stars: 5,
-    text: [
-      ["Spolupráce bez zbytečných kol připomínek. Zadání, koncept, hotovo — a", false],
-      ["výsledky, které je vidět na poptávkách.", true],
-    ],
-  },
-];
-
 // Kde v `items` bloku `index.cta` co bydlí — musí sedět na src/lib/cms/home.ts.
 // Recenze v bloku není: je to dokument (prop `references`).
 const AT = { lead: 0, action: 1, status: 2, stats: 3, claim: 5 };
@@ -290,6 +242,42 @@ function QuoteIcon() {
     <svg viewBox="0 0 32 24" fill="currentColor" aria-hidden="true">
       <path d="M0 24V13.4C0 6 3.9 1.3 11.2 0l1.3 3.9C8.2 5.3 6 7.7 5.8 11h5.4v13H0Zm18.8 0V13.4C18.8 6 22.7 1.3 30 0l1.3 3.9c-4.3 1.4-6.5 3.8-6.7 7.1H30v13H18.8Z" />
     </svg>
+  );
+}
+
+// Karta s ikonou v DOMu (Studio, stav bez nástupu) — totéž, co kreslí
+// drawIconCard do pásu. Kulisa: čtečky ji přeskočí.
+function IconCard({ icon }: { icon: ReviewIcon }) {
+  const gradient = `review-light-${icon.key}`;
+  return (
+    <div className={styles.review} aria-hidden="true">
+      <span className={styles.reviewBadge}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          {icon.badge.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </svg>
+      </span>
+      <svg className={styles.reviewArt} viewBox="0 0 120 120" fill="none" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round">
+        <defs>
+          <radialGradient id={gradient} gradientUnits="userSpaceOnUse" cx="92" cy="40" r="78">
+            <stop offset="0" stopColor={ACCENT} stopOpacity="0.95" />
+            <stop offset="0.5" stopColor={ACCENT} stopOpacity="0.35" />
+            <stop offset="1" stopColor={ACCENT} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {[`rgba(${SNOW_RGB}, 0.16)`, `url(#${gradient})`].map((stroke) => (
+          <g key={stroke} stroke={stroke}>
+            {icon.art.map((d) => (
+              <path key={d} d={d} />
+            ))}
+            {icon.dashed?.map((d) => (
+              <path key={d} d={d} strokeDasharray="2 5" />
+            ))}
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -507,30 +495,29 @@ export default function Cta({
   const lead = line(AT.lead, FALLBACK.lead);
   const action = text(copy?.action, FALLBACK.action);
   const status = line(AT.status, FALLBACK.status);
-  // První recenze podle pořadí; bez dokumentů ta zástupná z kódu.
-  const review = references?.[0] ?? FALLBACK.review;
-  const editReview = editableIn(review.id ?? null);
-  // Recenze do pásu: ze Studia, nebo zástupná + další zástupné.
-  const reviews = references?.length ? references : [FALLBACK.review, ...MORE_REVIEWS];
+  // Recenze jen ze Studia — žádné zástupné v kódu. Do MIN_CARDS karet pás
+  // doplní karty s ikonou (review-icons.ts); bez recenzí je to celý pás.
+  const reviews = references ?? [];
+  const icons = REVIEW_ICONS.slice(0, Math.max(0, MIN_CARDS - reviews.length));
+  // DOM karta (Studio): první recenze podle pořadí, jinak karta s ikonou.
+  const review = reviews[0] ?? null;
+  const editReview = editableIn(review?.id ?? null);
   // Popisek čísla, který jen opakuje text recenze, se nekreslí — recenze
   // stojí nahoře v kartě celá (v bloku Studia zůstal řádek se starou
   // recenzí, který se čte jako první číslo).
   const plain = (value: string) => value.replace(/\*/g, "").replace(/\s+/g, " ").trim();
   const quotes = new Set(reviews.map((r) => plain(r.text.map(([run]) => run).join(" "))));
-  // DOM karta (Studio) — pozice sedí s řádky bloku (anotace `items.N`).
-  const stats = FALLBACK.stats.map((stat, index) => {
-    const label = text(copy?.stats?.[index]?.label, stat.label);
-    return {
-      value: text(copy?.stats?.[index]?.value, stat.value),
-      label: quotes.has(plain(label)) ? "" : label,
-    };
-  });
-  // Nakreslené karty: jen čísla ze Studia (řádek se starou recenzí —
-  // „Lucie K." + citace — vypadne), zbytek doplní zálohy.
-  const numbers = (copy?.stats ?? []).filter((stat) => stat?.value && /\d/.test(stat.value));
+  // Čísla pod recenzí: jen čísla ze Studia (řádek se starou recenzí —
+  // „Lucie K." + citace — vypadne), zbytek doplní zálohy. `row` = řádek
+  // bloku pro anotaci DOM karty (Studio); záloha bez řádku se neanotuje.
+  const numbers = (copy?.stats ?? [])
+    .map((stat, row) => ({ value: stat?.value ?? "", label: stat?.label, row }))
+    .filter((stat) => /\d/.test(stat.value));
   const cardStats = FALLBACK.stats.map((stat, index) => {
     const own = numbers[index];
-    return own ? { value: own.value!, label: text(own.label, stat.label) } : stat;
+    const row = own ? own.row : copy?.stats?.length ? null : index;
+    const label = own ? text(own.label, stat.label) : stat.label;
+    return { value: own ? own.value : stat.value, label: quotes.has(plain(label)) ? "" : label, row };
   });
   const claim = FALLBACK.claim.map((row, index) => line(AT.claim + index, row));
   const portrait = picture(copy?.portrait, FALLBACK.portrait);
@@ -542,7 +529,8 @@ export default function Cta({
   const bannerSources = fromProjects.length
     ? fromProjects
     : [...new Set([...FALLBACK.banners.map((banner) => banner.src), ...BACKGROUND.banners])];
-  const reviewsKey = reviews.map((r) => `${r.name}|${r.role}`).join("\n");
+  // Text je v klíči taky: karta se musí překreslit i po úpravě znění.
+  const reviewsKey = reviews.map((r) => [r.name, r.role, r.stars, ...r.text.map(([run]) => run)].join("|")).join("\n");
   const statsKey = cardStats.map((st) => `${st.value}|${st.label}`).join("\n");
   const rootRef = useRef<HTMLDivElement>(null);
   const [cards, setCards] = useState<{ items: ScrollBendItem[]; aspect: number } | null>(null);
@@ -569,21 +557,30 @@ export default function Cta({
       drawn = size;
       const family = getComputedStyle(rootRef.current ?? document.body).fontFamily;
       const version = Date.now();
+      // Telefon: ostřejší plátno a větší písmo (nízká karta).
+      const dpr = phoneLayout ? 3 : 2;
       setCards({
         aspect: width / height,
-        items: reviews.map((review, i) => ({
-          src: `review-${i}-${version}`,
-          alt: `${review.text.map(([run]) => run).join(" ")} — ${review.name}, ${review.role}`,
-          canvas: drawReviewCard(
-            { text: review.text, name: review.name, role: review.role, stars: review.stars, monogram: monogram(review), stats: cardStats },
-            width,
-            height,
-            family,
-            // Telefon: ostřejší plátno a větší písmo (nízká karta).
-            phoneLayout ? 3 : 2,
-            phoneLayout ? 1.8 : 1,
-          ),
-        })),
+        items: [
+          ...reviews.map((review, i) => ({
+            src: `review-${i}-${version}`,
+            alt: `${review.text.map(([run]) => run).join(" ")} — ${review.name}, ${review.role}`,
+            canvas: drawReviewCard(
+              { text: review.text, name: review.name, role: review.role, stars: review.stars, monogram: monogram(review), stats: cardStats },
+              width,
+              height,
+              family,
+              dpr,
+              phoneLayout ? 1.8 : 1,
+            ),
+          })),
+          // Prázdný `alt`: kresba není obsah.
+          ...icons.map((icon) => ({
+            src: `review-icon-${icon.key}-${version}`,
+            alt: "",
+            canvas: drawIconCard(icon, width, height, dpr),
+          })),
+        ],
       });
     };
     const onResize = () => {
@@ -722,14 +719,12 @@ export default function Cta({
           <Lines lines={[status]} markClass={styles.accent} />
         </motion.p>
 
-        {/* ---------- Mockup recenze ----------
-            POZOR: text, jméno i čísla jsou zástupné podle návrhu.
-            Před spuštěním je nutné nahradit skutečnou referencí — ve Studiu. */}
+        {/* ---------- Recenze ---------- */}
         {/* Recenze je dokument (Recenze ve Studiu): jméno, logo, text,
             hvězdičky. Čísla pod ní jsou ručně psané texty bloku sekce. */}
         {still || !showReviews ? null : (
           <div className={styles.reviewFrame} aria-hidden="true">
-            <BuildFrame progress={p} from={ENTRY.review[0]} to={ENTRY.review[1]} tag={t({ cs: "Recenze", en: "Review" })} size marks />
+            <BuildFrame progress={p} from={ENTRY.review[0]} to={ENTRY.review[1]} tag={review ? t({ cs: "Recenze", en: "Review" }) : t({ cs: "Ilustrace", en: "Illustration" })} size marks />
           </div>
         )}
         {/* Pás recenzí ve 3D (ScrollBend): karty se při pohybu prohnou, dají
@@ -755,8 +750,8 @@ export default function Cta({
                 radius={STRIP.radius}
                 autoplay
                 interval={STRIP.autoAdvance}
-                dim={0.5}
-                dimHover={0}
+                // Bez ztlumení: rozsvěcí ho jen myš a tohle je dotyk — karty by zůstaly napůl tmavé.
+                dim={0}
                 {...FLAT_LENS}
               />
             ) : cards ? (
@@ -772,13 +767,14 @@ export default function Cta({
                 snap
                 infinite
                 pauseOnHover
-                ariaLabel={t({ cs: "Recenze klientů", en: "Client reviews" })}
+                ariaLabel={review ? t({ cs: "Recenze klientů", en: "Client reviews" }) : t({ cs: "Ilustrace", en: "Illustrations" })}
                 {...STRIP}
               />
             ) : null}
           </motion.div>
         )}
-        {still && showReviews ? (
+        {still && showReviews && !review ? <IconCard icon={REVIEW_ICONS[0]} /> : null}
+        {still && showReviews && review ? (
         <figure
           className={styles.review}
           {...editableDoc(review.id ?? null, "reference")}
@@ -828,18 +824,18 @@ export default function Cta({
           </figcaption>
 
           <div className={styles.reviewStats}>
-            {stats.map((stat, index) => (
+            {cardStats.map((stat, index) => (
               <div key={index} className={styles.stat}>
                 <span
                   className={styles.statValue}
-                  {...edit(`items.${AT.stats + index}.value`)}
+                  {...(stat.row === null ? {} : edit(`items.${AT.stats + stat.row}.value`))}
                 >
                   {stat.value}
                 </span>
                 {stat.label ? (
                   <span
                     className={styles.statLabel}
-                    {...edit(`items.${AT.stats + index}.label`)}
+                    {...(stat.row === null ? {} : edit(`items.${AT.stats + stat.row}.label`))}
                   >
                     {stat.label}
                   </span>

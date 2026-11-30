@@ -1032,7 +1032,7 @@ const siteSettings = defineType({
             type: 'boolean',
             initialValue: true,
             description:
-                'Sekce s recenzemi (3D pás a karta recenze ve „Spolupráci") a odkaz Reference v hlavičce a menu. Vypnout, dokud není aspoň jedna recenze.',
+                'Sekce s recenzemi (3D pás a karta recenze ve „Spolupráci") a odkaz Reference v hlavičce a menu. Když je recenzí méně než pět, pás se do pěti karet doplní kartami s ikonou.',
         }),
         seedKey(),
     ],

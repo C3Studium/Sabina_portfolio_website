@@ -338,6 +338,34 @@ $card-line: rgba(var(--snow-rgb), 0.15);
   }
 }
 
+// Karta s ikonou (index.tsx, IconCard): kroužek a kresba jako na /about.
+.reviewBadge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9%;
+  min-width: 1.6rem;
+  aspect-ratio: 1;
+  border: 1px solid rgba(var(--green-rgb), 0.5);
+  border-radius: 50%;
+  background: rgba(var(--snow-rgb), 0.04);
+  color: $accent;
+
+  svg {
+    width: 46%;
+    height: 46%;
+  }
+}
+
+.reviewArt {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 92%;
+  height: 78%;
+  transform: translate(-50%, -50%);
+}
+
 .reviewText {
   margin: 0;
   font-size: clamp(0.7rem, 1.62vh, 2.15rem);

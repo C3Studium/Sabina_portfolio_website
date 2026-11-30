@@ -8,7 +8,8 @@
 // z výšky karty — karta vypadá stejně v každé velikosti okna.
 
 import type { MarkedLine } from "../lines";
-import { ACCENT, SNOW, SNOW_RGB } from "@/lib/palette";
+import { ACCENT, ACCENT_RGB, SNOW, SNOW_RGB } from "@/lib/palette";
+import type { ReviewIcon } from "./review-icons";
 
 export type ReviewCardData = {
   text: MarkedLine;
@@ -171,6 +172,68 @@ export function drawReviewCard(data: ReviewCardData, width: number, height: numb
     ctx.fill(STAR);
     ctx.restore();
   }
+
+  return canvas;
+}
+
+/* ---------- Karta s ikonou (review-icons.ts) ---------- */
+
+/**
+ * Karta bez recenze: kroužek s ikonou a velká linková kresba, jako karty
+ * na /about. Tlumené tahy, vpravo nahoře rozsvícené zeleně — stejné světlo,
+ * jaké tam dělá „baterka" pod kurzorem.
+ */
+export function drawIconCard(icon: ReviewIcon, width: number, height: number, dpr = 2) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  ctx.fillStyle = COLOR.card;
+  ctx.fillRect(0, 0, width, height);
+
+  // Kresba: skoro přes celou kartu, pod kroužkem uprostřed.
+  const size = Math.min(width * 0.92, height * 0.78);
+  ctx.save();
+  ctx.translate(width / 2 - size / 2, height * 0.56 - size / 2);
+  ctx.scale(size / 120, size / 120);
+  ctx.lineWidth = 0.7;
+  const light = ctx.createRadialGradient(92, 40, 0, 92, 40, 78);
+  light.addColorStop(0, `rgba(${ACCENT_RGB}, 0.95)`);
+  light.addColorStop(0.5, `rgba(${ACCENT_RGB}, 0.35)`);
+  light.addColorStop(1, `rgba(${ACCENT_RGB}, 0)`);
+  for (const stroke of [`rgba(${SNOW_RGB}, 0.16)`, light]) {
+    ctx.strokeStyle = stroke;
+    ctx.setLineDash([]);
+    for (const d of icon.art) ctx.stroke(new Path2D(d));
+    ctx.setLineDash([2, 5]);
+    for (const d of icon.dashed ?? []) ctx.stroke(new Path2D(d));
+  }
+  ctx.restore();
+
+  // Kroužek s ikonou vlevo nahoře — kde mají recenze uvozovky.
+  const u = height / 100;
+  const badge = u * 9;
+  ctx.save();
+  ctx.translate(width * 0.07, u * 5.5);
+  ctx.beginPath();
+  ctx.arc(badge / 2, badge / 2, badge / 2, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${SNOW_RGB}, 0.04)`;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(${ACCENT_RGB}, 0.5)`;
+  ctx.stroke();
+  const glyph = badge * 0.46;
+  ctx.translate((badge - glyph) / 2, (badge - glyph) / 2);
+  ctx.scale(glyph / 24, glyph / 24);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = COLOR.accent;
+  for (const d of icon.badge) ctx.stroke(new Path2D(d));
+  ctx.restore();
 
   return canvas;
 }

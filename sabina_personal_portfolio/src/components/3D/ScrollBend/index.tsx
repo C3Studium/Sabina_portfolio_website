@@ -226,7 +226,8 @@ const ScrollBend = forwardRef<ScrollBendHandle, ScrollBendProps>(function Scroll
         </div>
       ) : null}
       <ul className={styles.hidden}>
-        {list.map((item, index) => (
+        {/* Prázdný `alt` = jen kresba, čtečka ji přeskočí. */}
+        {list.map((item, index) => item.alt === "" ? null : (
           <li key={`${index}-${item.src}`}>{item.alt ?? t({ cs: `Položka ${index + 1} z ${list.length}`, en: `Item ${index + 1} of ${list.length}` })}</li>
         ))}
       </ul>
