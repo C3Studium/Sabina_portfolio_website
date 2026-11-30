@@ -32,6 +32,7 @@ import type { Project } from "@/lib/site/projects";
 import type { HeroWord, ProcessStep, Reference, Service, StackItem, StatItem } from "@/lib/site/home";
 import styles from "./styles.module.scss";
 import { FLAT_LENS } from "../flat-lens";
+import { CONCEPT_PALETTE, PROCESS_DETAIL } from "@/lib/nda";
 import { InspectRoot } from "@/components/study/inspect-hint";
 import { useInspect } from "@/components/study/inspector";
 
@@ -71,9 +72,10 @@ function Picture({ image, sizes = "(max-width: 600px) 80vw, 40vw", className, re
   );
 }
 
-/** Obrázek jako tlačítko: klepnutí otevře detail (Vrstvy / Náhled / Pixely). */
+/** Obrázek kroku; s PROCESS_DETAIL (lib/nda.ts) klepnutí otevře detail (Vrstvy / Pixely). */
 function Shot({ image }: { image: Img }) {
   const inspect = useInspect();
+  if (!PROCESS_DETAIL) return <Picture image={image} sizes="(max-width: 600px) 70vw, 35vw" />;
   return (
     <button type="button" className={styles.shotButton} onClick={(e) => inspect?.(image, e.currentTarget)} aria-label={`Detail: ${image.alt}`}>
       <Picture image={image} sizes="(max-width: 600px) 70vw, 35vw" />
@@ -271,8 +273,6 @@ export function InfoStacked({ copy, stack, stats, services }: { copy?: InfoCopy 
 // Obrázky kroků jako v plné verzi (process/index.tsx, FALLBACK.shots):
 // zadání = foto briefu, tvorba = 3, ladění = 1, předání = 3.
 const SHOTS: Record<string, number[]> = { "03": [0, 1, 2], "04": [3], "05": [4, 5, 6] };
-// Barva v detailech kroku 02 (stejné pravidlo jako home/process HEX).
-const HEX = /^#[0-9a-f]{3,8}$/i;
 
 /** Pás obrázků kroku do strany; s víc než jedním nápověda „táhněte" (SwipeHint). */
 function StepStrip({ images }: { images: Img[] }) {
@@ -325,10 +325,10 @@ export function ProcessStacked({ copy, steps: docs }: { copy?: ProcessCopy | nul
         {steps.map((step) => {
           // Zadání (01) ukazuje řádky briefu. Detaily dalších kroků (písmo,
           // barvy klientů) se nevypisují jako TEXT — NDA, viz paměť projektu.
-          // Koncept (02) má jako na počítači paletu: jen barevné plochy, bez
-          // kódů (27. 11. 2026 — na telefonu chyběla).
+          // Koncept (02) má jako na počítači paletu: jen barevné plochy v barvách
+          // webu (CONCEPT_PALETTE), bez kódů.
           const brief = step.stage === "01" ? step.details.filter((d) => !d.label.trim().endsWith(":")) : [];
-          const palette = step.stage === "02" ? step.details.map((d) => d.value.trim()).filter((v) => HEX.test(v)) : [];
+          const palette = step.stage === "02" ? CONCEPT_PALETTE : [];
           const focus = step.stage === "01" ? step.details.find((d) => d.label.trim().endsWith(":")) : undefined;
           return (
             <li key={step.stage} className={styles.step}>

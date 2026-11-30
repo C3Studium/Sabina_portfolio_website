@@ -27,8 +27,6 @@ export function TextPanel({
   scale,
   x,
   y,
-  font,
-  weight,
   size,
   focused,
   typed,
@@ -40,8 +38,6 @@ export function TextPanel({
   /** Poloha levého horního rohu v okně (px) — u obrázku, píše designer.ts. */
   x: MotionValue<number>;
   y: MotionValue<number>;
-  font: string;
-  weight: string;
   /** Velikost písma před a po přepsání. */
   size: { from: string; to: string };
   /** Pole velikosti je aktivní (myš do něj klikla). */
@@ -53,30 +49,18 @@ export function TextPanel({
   onTyped?: () => void;
 }) {
   const t = useT();
+  const percent = (value: string) => t({ cs: value, en: value.replace(/s/g, "") });
   return (
     <Portal>
       <motion.div className={styles.textPanel} style={{ opacity, scale, x, y }} aria-hidden="true" data-text-panel="">
         <span className={styles.textPanelTitle}>Text</span>
-        <span className={styles.textPanelField} data-wide="">
-          {font}
-          <span className={styles.textPanelCaret}>▾</span>
-        </span>
+        {/* Jen velikost, a poměrně: písmo, řez, řádkování ani prostrkání
+            klientské sazby se neukazují (NDA, lib/nda.ts). */}
         <div className={styles.textPanelRow}>
-          <span className={styles.textPanelField}>
-            {weight}
-            <span className={styles.textPanelCaret}>▾</span>
-          </span>
+          <span className={styles.textPanelLabel}>{t({ cs: "Velikost", en: "Size" })}</span>
           <span ref={sizeRef} className={styles.textPanelField} data-active={focused ? "" : undefined}>
-            <TypeText segments={[{ text: size.to }]} placeholder={size.from} play={typed} typeSpeed={90} onDone={onTyped} />
+            <TypeText segments={[{ text: percent(size.to) }]} placeholder={percent(size.from)} play={typed} typeSpeed={90} onDone={onTyped} />
             <span className={styles.textPanelCaret}>▾</span>
-          </span>
-        </div>
-        <div className={styles.textPanelRow}>
-          <span className={styles.textPanelField}>
-            <span className={styles.textPanelLabel}>{t({ cs: "Řádkování", en: "Line height" })}</span> {t({ cs: "110 %", en: "110%" })}
-          </span>
-          <span className={styles.textPanelField}>
-            <span className={styles.textPanelLabel}>{t({ cs: "Prostrkání", en: "Letter spacing" })}</span> {t({ cs: "0 %", en: "0%" })}
           </span>
         </div>
       </motion.div>

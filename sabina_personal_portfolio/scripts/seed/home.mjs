@@ -79,7 +79,7 @@ export const blocks = [
             { label: 'Odpovím do *24 hodin*' },
             // 3–4: čísla pod recenzí, ručně psaná (zástupná)
             { value: '100+', label: 'Odevzdaných bannerů' },
-            { value: '50+', label: 'Spokojených klientů' },
+            { value: '', label: 'Spokojení klienti' },
             // 5–6: claim v patě sekce, dva řádky
             { label: 'Design, který *spojuje*,' },
             { label: 'mluví a prodává.' },
@@ -162,13 +162,8 @@ export const blocks = [
         text: 'Vizuální směr vychází z barev samotného produktu. Důraz je kladen na *kontrast, detail produktu* a charakter značky.',
         note: 'moodboard &\nvizuální směr',
         images: [],
-        details: [
-            { label: 'Typografie', value: '' },
-            { label: 'Barva', value: '#9cae5c' },
-            { label: 'Barva', value: '#3b2318' },
-            { label: 'Barva', value: '#d9873f' },
-            { label: 'Barva', value: '#f4ead2' },
-        ],
+        // Bez názvu písma a bez barev klienta (NDA) — paletu kreslí kód.
+        details: [{ label: 'Typografie', value: '' }],
     }),
     doc('processStep', 'process.03', {
         stage: '03',
@@ -247,36 +242,5 @@ export const blocks = [
         details: [],
     }),
 
-    /* ------------------------------------------------------ Recenze -- */
-    // ZÁSTUPNÁ podle návrhu — před spuštěním nahradit skutečnou.
-    doc('reference', 'reference.lune', {
-        name: 'Lucie K.',
-        role: 'Brand manažerka, LUNE',
-        text: 'Sabina úplně proměnila náš vizuální styl. Bannery nejenom skvěle vypadají, ale hlavně přinášejí výsledky. Komunikace byla bez zádrhelů, termíny sedly a *dopad byl skutečný.*',
-        stars: 5,
-        order: 1,
-    }),
-    // ZÁSTUPNÉ recenze do pásu ve výzvě (dřív MORE_REVIEWS v cta/index.tsx) —
-    // dokud nejsou skutečné, ať pás nemá jen jednu kartu.
-    doc('reference', 'reference.vikio', {
-        name: 'Tomáš R.',
-        role: 'Majitel e-shopu, Vikio',
-        text: 'Bannery na Black Friday jsme měli hotové dřív, než jsme čekali. Proklik se zvedl o třetinu a *kampaň se zaplatila první týden.*',
-        stars: 5,
-        order: 2,
-    }),
-    doc('reference', 'reference.mistr-pet', {
-        name: 'Petra M.',
-        role: 'Marketing, Mistr Pet',
-        text: 'Oceňuji, jak rychle Sabina pochopila naši značku. Každý formát sedí na svou síť a *vizuály drží jednotný styl.*',
-        stars: 5,
-        order: 3,
-    }),
-    doc('reference', 'reference.bruzek', {
-        name: 'Jan K.',
-        role: 'Jednatel, Bruzek reality',
-        text: 'Spolupráce bez zbytečných kol připomínek. Zadání, koncept, hotovo — a *výsledky, které je vidět na poptávkách.*',
-        stars: 5,
-        order: 4,
-    }),
+    // Recenze se neseedují: vymyšlená recenze na web nesmí. Zakládá je Sabina ve Studiu.
 ]

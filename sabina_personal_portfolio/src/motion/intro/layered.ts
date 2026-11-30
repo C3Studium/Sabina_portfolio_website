@@ -24,7 +24,6 @@ export type LayerInfo = {
   label: string;
   /** Box v rozsahu 0–1 vůči banneru: x, y, šířka, výška. */
   box: [number, number, number, number];
-  color: [number, number, number];
   area: number;
 };
 

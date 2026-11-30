@@ -393,13 +393,6 @@ async function analyze(file) {
       progress[i] = ranked[k];
     });
     layer.box = [x0 / w, y0 / h, (x1 - x0 + 1) / w, (y1 - y0 + 1) / h];
-    let r = 0, g = 0, b = 0;
-    for (const i of px) {
-      r += rgb[i * 3];
-      g += rgb[i * 3 + 1];
-      b += rgb[i * 3 + 2];
-    }
-    layer.color = [r, g, b].map((c) => Math.round(c / px.length));
     layer.area = +(px.length / n).toFixed(4);
   });
 
@@ -422,7 +415,8 @@ async function analyze(file) {
     width: w,
     height: h,
     aspect: +(meta.width / meta.height).toFixed(5),
-    layers: ordered.map(({ kind, label: text, box, color, area }) => ({ kind, label: text, box: box?.map((v) => +v.toFixed(4)), color, area })),
+    // Bez barev: soubory jsou veřejné a barvy klienta na web nesmí (NDA).
+    layers: ordered.map(({ kind, label: text, box, area }) => ({ kind, label: text, box: box?.map((v) => +v.toFixed(4)), area })),
   };
   fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(json, null, 2) + "\n");
 

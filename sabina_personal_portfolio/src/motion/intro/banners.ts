@@ -60,9 +60,9 @@ const ratioLabel = (aspect: number) =>
 
 /** Slova ze sazby — vybere se jich pár náhodně. */
 // Sdílí je i DepthRibbon (glyfy při posunu na stránce Projekty).
-export const WORDS = ["Aa", "Kerning", "Baseline", "Grid", "CMYK", "300 DPI", "Bleed 3 mm", "Layout", "Branding", "#BEC948", "Typografie", "Vizuál"];
+export const WORDS = ["Aa", "Kerning", "Baseline", "Grid", "CMYK", "300 DPI", "Bleed 3 mm", "Layout", "Branding", "Paleta", "Typografie", "Vizuál"];
 // Anglická stránka: česká slova anglicky, ostatní jsou z oboru a platí v obou.
-const WORDS_EN: Record<string, string> = { Typografie: "Typography", Vizuál: "Visual" };
+const WORDS_EN: Record<string, string> = { Paleta: "Palette", Typografie: "Typography", Vizuál: "Visual" };
 /** Slova ze sazby v jazyce stránky. */
 export const wordsIn = (lang: Lang) => (lang === "en" ? WORDS.map((word) => WORDS_EN[word] ?? word) : WORDS);
 export const SHAPES = ["circle", "square", "triangle", "pen"] as const;

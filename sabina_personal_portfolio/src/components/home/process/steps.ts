@@ -168,8 +168,11 @@ export const S4 = {
 
 /** Nadpis ve vizuálu kroku 04 před zvětšením (podíl konečné velikosti). */
 export const TITLE_FROM = 0.75;
-/** Velikost písma v panelu Text: před a po (TITLE_FROM = FROM / TO). */
-export const FONT_SIZE = { from: "48", to: "64" };
+/**
+ * Velikost v panelu Text: před a po (TITLE_FROM = FROM / TO). Poměrně,
+ * ne v bodech — panel stojí u klientské sazby (NDA, lib/nda.ts).
+ */
+export const FONT_SIZE = { from: "75 %", to: "100 %" };
 /** Panel Text u obrázku: o kolik px nad jeho horní hranou a vpravo od něj. */
 export const TEXT_PANEL_OFFSET = { above: 80, right: 30 };
 

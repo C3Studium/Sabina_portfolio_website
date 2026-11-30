@@ -154,10 +154,12 @@ export const getServices = async ({ read = readPublished as Reader }: Options = 
         })
         .filter((item) => item.title)
 
-// Krok 02 ukazuje klientskou práci: z detailů smí na web jen barvy (plochy),
-// ne název písma — NDA. Zahodí se už při čtení, ať není ani v datech stránky.
+// Krok 02 ukazuje klientskou práci: název písma ani kódy barev na web nesmí
+// (NDA, lib/nda.ts). Zahodí se už při čtení, ať nejsou ani v datech stránky —
+// z detailů zůstane jen popisek karty písma, paletu kreslí CONCEPT_PALETTE.
 const HEX = /^#[0-9a-f]{3,8}$/i
-const withoutFont = (stage: string, value: string) => (stage === '02' && !HEX.test(value.trim()) ? '' : value)
+const publicDetails = (stage: string, details: ProcessDetail[]) =>
+    stage === '02' ? details.filter((d) => !HEX.test(d.value.trim())).map((d) => ({ label: d.label, value: '' })) : details
 
 const STAGE_ORDER = ['start', '01', '02', '03', '04', '05', '06', 'callout']
 
@@ -177,12 +179,15 @@ export const getProcessSteps = async ({ read = readPublished as Reader }: Option
                     .map((line) => line.trim())
                     .filter(Boolean),
                 images: asImages(data.images, title),
-                details: Array.isArray(data.details)
-                    ? data.details.map((entry) => ({
-                          label: stringValue((entry as Record<string, unknown>)?.label),
-                          value: withoutFont(stage, stringValue((entry as Record<string, unknown>)?.value)),
-                      }))
-                    : [],
+                details: publicDetails(
+                    stage,
+                    Array.isArray(data.details)
+                        ? data.details.map((entry) => ({
+                              label: stringValue((entry as Record<string, unknown>)?.label),
+                              value: stringValue((entry as Record<string, unknown>)?.value),
+                          }))
+                        : [],
+                ),
             }
         })
         .filter((step) => STAGE_ORDER.includes(step.stage))

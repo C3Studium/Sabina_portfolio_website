@@ -121,8 +121,8 @@ type Options = {
   /** Prvky kroků podle klíče (s1-text, s1-card, …). */
   elements: Record<string, HTMLElement | null>;
   enabled: boolean;
-  /** Barvy palety kroku 02 (názvy vrstev). */
-  palette: string[];
+  /** Kolik barev má paleta kroku 02 (vrstvy se jmenují obecně, bez kódů — NDA). */
+  swatches: number;
   /** Kolik řádků má karta zadání (krok 01). */
   briefRows: number;
   /** Kolik barev má identita značky (krok 06). */
@@ -175,7 +175,7 @@ const NONE: StepTyped = {
   size: false,
 };
 
-export function useStepDesigner({ seg, elements, enabled, palette, briefRows, brandColors }: Options) {
+export function useStepDesigner({ seg, elements, enabled, swatches, briefRows, brandColors }: Options) {
   const W = WORDS[useLang()];
   const TYPING = typingFor(briefRows);
   const cursor = {
@@ -404,7 +404,7 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
     } else if (k === 2) {
       const text = rectOf("s2-text");
       const swatch = (i: number) => rectOf(`s2-swatch-${i}`);
-      const last = Math.min(3, palette.length - 1);
+      const last = Math.min(3, swatches - 1);
       if (s < S2.toText[0]) pos = park;
       else if (s < S2.toSwatch[0]) typeAt(text, S2);
       else if (s < S2.dupStart) {
@@ -433,12 +433,12 @@ export function useStepDesigner({ seg, elements, enabled, palette, briefRows, br
       events = [
         { t: S2.textClick, row: { id: "text", kind: "text", name: "Text" } },
         { t: S2.type[0], row: { id: "type", kind: "frame", name: W.type } },
-        { t: S2.swatchClick, row: { id: "swatch-0", kind: "pill", name: `${W.color} ${palette[0] ?? ""}`.trim() } },
-        ...palette.slice(1, last + 1).map((color, n) => {
+        { t: S2.swatchClick, row: { id: "swatch-0", kind: "pill", name: W.color } },
+        ...Array.from({ length: Math.max(0, last) }, (_, n) => {
           const d = swatchDup(n + 1);
           return {
             t: d.a,
-            row: { id: `swatch-${n + 1}`, kind: "pill" as const, name: s < d.drop ? `${W.color} ${W.copy}` : `${W.color} ${color}` },
+            row: { id: `swatch-${n + 1}`, kind: "pill" as const, name: s < d.drop ? `${W.color} ${W.copy}` : W.color },
           };
         }),
       ];

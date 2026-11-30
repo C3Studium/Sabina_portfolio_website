@@ -27,7 +27,7 @@ const FADE_OUT = 0.9;
 const EXTRA = ["chart", "grid", "dims", "kerning"] as const;
 // Smlouvy s klienty nedovolí ukazovat barvy (HEX), písma ani postup —
 // glyfy jsou jen obecné pojmy ze sazby, bez konkrétních hodnot.
-const publicWords = (english: boolean) => wordsIn(english ? "en" : "cs").filter((word) => !word.startsWith("#"));
+const publicWords = (english: boolean) => wordsIn(english ? "en" : "cs");
 type Kind = "word" | (typeof SHAPES)[number] | (typeof EXTRA)[number];
 
 interface Glyph {

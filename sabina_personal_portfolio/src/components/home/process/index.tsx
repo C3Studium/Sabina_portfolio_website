@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import TypeText from "@/components/common/type-text";
 import ScrollPlaceholder from "@/components/common/scroll-placeholder";
+import { CONCEPT_PALETTE, PROCESS_DETAIL } from "@/lib/nda";
 import { InspectHint, InspectRoot } from "@/components/study/inspect-hint";
 import DollyGallery from "@/components/3D/DollyGallery";
 import DollyLine, { type DollyAnchor, type DollyLineHandle } from "@/components/3D/DollyGallery/DollyLine";
@@ -212,15 +213,9 @@ const FALLBACK = {
         ["a charakter značky.", false],
       ],
       note: ["moodboard &", "vizuální směr"],
-      // Popisek karty písma (NÁZEV PÍSMA SE NEUVÁDÍ — NDA), pak barvy palety
-      // (hodnota je barva v hex; kreslí se jen plochy, kód se nevypisuje).
-      details: [
-        { label: "Typografie", value: "" },
-        { label: "Barva", value: "#9cae5c" },
-        { label: "Barva", value: "#3b2318" },
-        { label: "Barva", value: "#d9873f" },
-        { label: "Barva", value: "#f4ead2" },
-      ],
+      // Jen popisek karty písma. Název písma ani barvy klienta se neuvádí
+      // (NDA) — paletu kreslí CONCEPT_PALETTE (lib/nda.ts).
+      details: [{ label: "Typografie", value: "" }],
     },
     {
       stage: "03",
@@ -1029,7 +1024,7 @@ export default function Process({
     .map((point) => point.trim())
     .filter(Boolean);
   const typeface = two.details.find((d) => !HEX.test(d.value.trim()));
-  const palette = two.details.filter((d) => HEX.test(d.value.trim()));
+  const palette = CONCEPT_PALETTE;
   const editOne = editableIn(one.id ?? null);
   const editTwo = editableIn(two.id ?? null);
   const editFour = editableIn(four.id ?? null);
@@ -1146,6 +1141,8 @@ export default function Process({
     if (next !== builtUpTo) setBuiltUpTo(next);
   });
   const shown = (step: number) => still || builtUpTo >= step;
+  // „Rozbalit detail" na vizuálu kroku: vypnuté kvůli NDA (lib/nda.ts).
+  const detail = (step: number) => PROCESS_DETAIL && !editing && shown(step);
   // 06 Další projekty: dokument kroku „06", co chybí, dodá kód.
   const sixDoc = docOf("06");
   const more: Step = {
@@ -1210,7 +1207,7 @@ export default function Process({
     seg,
     elements: stepEls.elements,
     enabled: !still,
-    palette: palette.map((color) => color.value.trim()),
+    swatches: palette.length,
     briefRows: briefRows.length,
     brandColors: brandColors.length,
   });
@@ -1550,8 +1547,8 @@ export default function Process({
                     <Swatch
                       key={index}
                       index={index}
-                      color={color.value.trim()}
-                      prev={palette[index - 1]?.value.trim()}
+                      color={color}
+                      prev={palette[index - 1]}
                       progress={sp2}
                       still={still}
                       ref={stepRef(`s2-swatch-${index}`)}
@@ -1590,7 +1587,7 @@ export default function Process({
                     </LayeredReveal>
                   </div>
                   {/* Proklik do inspektoru: vrstvy, lupa, pixely. */}
-                  <InspectHint image={shots[0]} disabled={editing || !shown(3)} delay={HINT_DELAY} />
+                  <InspectHint image={shots[0]} disabled={!detail(3)} delay={HINT_DELAY} />
                 </div>
                 {(["top", "bottom"] as const).map((where, n) => (
                   <DupImage
@@ -1720,7 +1717,7 @@ export default function Process({
                       sizes="17vw"
                     />
                   )}
-                  <InspectHint image={shots[3]} disabled={editing || !shown(4)} delay={HINT_DELAY} />
+                  <InspectHint image={shots[3]} disabled={!detail(4)} delay={HINT_DELAY} />
                 </Block>
               </div>
 
@@ -1780,7 +1777,7 @@ export default function Process({
                       hint={
                         <InspectHint
                           image={shot}
-                          disabled={editing || !shown(5)}
+                          disabled={!detail(5)}
                           delay={HINT_DELAY + index * HINT_STAGGER}
                         />
                       }
@@ -1841,7 +1838,7 @@ export default function Process({
                       />
                     </LayeredReveal>
                   </div>
-                  <InspectHint image={moreBanner} disabled={editing || !shown(6)} delay={HINT_DELAY} />
+                  <InspectHint image={moreBanner} disabled={!detail(6)} delay={HINT_DELAY} />
                 </div>
 
                 <Drawn
@@ -2037,9 +2034,6 @@ export default function Process({
         scale={designer.textPanel.scale}
         x={designer.textPanel.x}
         y={designer.textPanel.y}
-        // NDA: žádný název písma klienta — v poli jen obecný popisek.
-        font={t({ cs: "Písmo nadpisu", en: "Heading font" })}
-        weight="Bold"
         size={FONT_SIZE}
         focused={designer.typed.sizeFocus}
         typed={designer.typed.size}

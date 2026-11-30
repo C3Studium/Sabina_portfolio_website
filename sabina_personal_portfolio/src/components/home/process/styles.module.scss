@@ -1106,6 +1106,7 @@ $line: rgba(var(--charcoal-rgb), 0.16);
 .textPanelRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: center;
   gap: 0.45rem;
 }
 
@@ -1128,7 +1129,7 @@ $line: rgba(var(--charcoal-rgb), 0.16);
 }
 
 .textPanelLabel {
-  margin-right: 0.3rem;
+  padding-left: 0.45rem;
   color: var(--snow);
 }
 
