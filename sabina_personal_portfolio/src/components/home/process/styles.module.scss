@@ -618,14 +618,6 @@ $line: rgba(var(--charcoal-rgb), 0.16);
   text-align: center;
 }
 
-.typeCardName {
-  margin: 1.2vh 0 0;
-  font-size: clamp(0.76rem, 1.9vh, 2.55rem);
-  font-weight: 300;
-  text-align: center;
-  color: $ink-soft;
-}
-
 .palette {
   position: absolute;
   left: 4.83vw;
@@ -1625,10 +1617,6 @@ $line: rgba(var(--charcoal-rgb), 0.16);
 
   .typeCardSample {
     font-size: clamp(ease-floor(2rem, 9px), fit-vh(6.5vh), 8.8rem);
-  }
-
-  .typeCardName {
-    font-size: clamp(ease-floor(0.76rem, 9px), fit-vh(1.9vh), 2.55rem);
   }
 
   .bubbleBody {

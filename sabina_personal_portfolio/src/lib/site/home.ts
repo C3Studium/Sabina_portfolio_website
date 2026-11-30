@@ -154,6 +154,11 @@ export const getServices = async ({ read = readPublished as Reader }: Options = 
         })
         .filter((item) => item.title)
 
+// Krok 02 ukazuje klientskou práci: z detailů smí na web jen barvy (plochy),
+// ne název písma — NDA. Zahodí se už při čtení, ať není ani v datech stránky.
+const HEX = /^#[0-9a-f]{3,8}$/i
+const withoutFont = (stage: string, value: string) => (stage === '02' && !HEX.test(value.trim()) ? '' : value)
+
 const STAGE_ORDER = ['start', '01', '02', '03', '04', '05', '06', 'callout']
 
 export const getProcessSteps = async ({ read = readPublished as Reader }: Options = {}): Promise<ProcessStep[]> => {
@@ -161,9 +166,10 @@ export const getProcessSteps = async ({ read = readPublished as Reader }: Option
     const steps = rows
         .map((data) => {
             const title = stringValue(data.title)
+            const stage = stringValue(data.stage)
             return {
                 ...provenance(data),
-                stage: stringValue(data.stage),
+                stage,
                 title,
                 text: decodeMarked(stringValue(data.text)),
                 note: stringValue(data.note)
@@ -174,7 +180,7 @@ export const getProcessSteps = async ({ read = readPublished as Reader }: Option
                 details: Array.isArray(data.details)
                     ? data.details.map((entry) => ({
                           label: stringValue((entry as Record<string, unknown>)?.label),
-                          value: stringValue((entry as Record<string, unknown>)?.value),
+                          value: withoutFont(stage, stringValue((entry as Record<string, unknown>)?.value)),
                       }))
                     : [],
             }

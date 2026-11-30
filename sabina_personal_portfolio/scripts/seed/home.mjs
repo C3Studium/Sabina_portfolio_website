@@ -163,7 +163,7 @@ export const blocks = [
         note: 'moodboard &\nvizuální směr',
         images: [],
         details: [
-            { label: 'Typografie', value: 'Agrandir' },
+            { label: 'Typografie', value: '' },
             { label: 'Barva', value: '#9cae5c' },
             { label: 'Barva', value: '#3b2318' },
             { label: 'Barva', value: '#d9873f' },

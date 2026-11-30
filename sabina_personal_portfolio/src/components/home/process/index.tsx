@@ -212,9 +212,10 @@ const FALLBACK = {
         ["a charakter značky.", false],
       ],
       note: ["moodboard &", "vizuální směr"],
-      // Písmo, pak barvy palety (hodnota je barva v hex).
+      // Popisek karty písma (NÁZEV PÍSMA SE NEUVÁDÍ — NDA), pak barvy palety
+      // (hodnota je barva v hex; kreslí se jen plochy, kód se nevypisuje).
       details: [
-        { label: "Typografie", value: "Agrandir" },
+        { label: "Typografie", value: "" },
         { label: "Barva", value: "#9cae5c" },
         { label: "Barva", value: "#3b2318" },
         { label: "Barva", value: "#d9873f" },
@@ -1540,13 +1541,8 @@ export default function Process({
                     >
                       {typeface.label}
                     </p>
+                    {/* Jen ukázka, bez názvu písma: klientská písma jsou pod NDA. */}
                     <p className={styles.typeCardSample}>Aa</p>
-                    <p
-                      className={styles.typeCardName}
-                      {...editTwo(`details.${detailAt(two, typeface)}.value`)}
-                    >
-                      {typeface.value}
-                    </p>
                   </Block>
                 ) : null}
                 <ul className={styles.palette}>
