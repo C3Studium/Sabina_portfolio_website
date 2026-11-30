@@ -25,6 +25,14 @@ export function visibleNavItems(showReviews: boolean) {
   return showReviews ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.popup !== "references");
 }
 
+/**
+ * Vypnutá položka: „Reference" bez jediné publikované recenze mimo úvodní
+ * stránku — okno by ukázalo jen karty s ikonou. Na úvodní stránce odkaz na
+ * sekci doscrolluje (section-popup/open.ts), okno se neotevírá.
+ */
+export const isNavItemOff = (item: (typeof NAV_ITEMS)[number], pathname: string, hasReviews: boolean) =>
+  item.popup === "references" && !hasReviews && pathname !== "/";
+
 // Sekce úvodní stránky v pořadí, jak jdou pod sebou: kotva → položka menu.
 const HOME_SECTIONS: [string, SectionKey][] = [
   ["sluzby", "services"],

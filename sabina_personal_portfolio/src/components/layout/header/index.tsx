@@ -12,7 +12,7 @@ import { useIntroAt } from "@/motion/intro/useIntroAt";
 import { LOGO } from "@/motion/intro/timeline";
 import { PORTRAIT_PHONE, useMedia } from "@/lib/fluid";
 import { usePagePath, useT } from "@/lib/i18n";
-import { NAV_ITEMS, currentNavIndex, visibleNavItems } from "../nav-items";
+import { NAV_ITEMS, currentNavIndex, isNavItemOff, visibleNavItems } from "../nav-items";
 import { MENU_OPEN_EVENT, openSection, type SectionKey } from "../section-popup/open";
 import Menu from "../menu";
 import { SiteLanguageMenu } from "../language";
@@ -58,6 +58,15 @@ function NavLink({ href, label, popup, active = false }: { href: string; label: 
     >
       <span data-measure="">{label}</span>
     </a>
+  );
+}
+
+/** Vypnutá položka (nav-items `isNavItemOff`): jen text — bez odkazu, rámečku a kurzoru. */
+function NavLinkOff({ label }: { label: string }) {
+  return (
+    <span className={`${styles.navLink} ${styles.navLinkOff}`} role="link" aria-disabled="true" data-intro="link">
+      {label}
+    </span>
   );
 }
 
@@ -176,9 +185,11 @@ type HeaderProps = {
   copy?: GlobalBlock | null;
   // Přepínač ze Studia („Nastavení webu"): bez referencí chybí odkaz Reference.
   showReviews?: boolean;
+  // Bez jediné publikované recenze je Reference mimo úvodní stránku vypnutá.
+  hasReviews?: boolean;
 };
 
-export default function Header({ onContactClick, contactOpen = false, onContactClose, copy = null, showReviews = true }: HeaderProps) {
+export default function Header({ onContactClick, contactOpen = false, onContactClose, copy = null, showReviews = true, hasReviews = false }: HeaderProps) {
   // Dokument zadaný jednou, ne u každé anotace. Mimo Studio je `docId`
   // undefined a `edit(...)` vrací prázdno, takže na web se nerozprostře nic.
   const edit = editableIn(copy?.docId ?? null);
@@ -297,9 +308,14 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
           dostane rámeček s rozměrem a drobky a celý název zezelená. */}
       <MeasureText variant="nav" className={styles.navSlot}>
         <nav className={styles.nav} aria-label={t({ cs: "Hlavní navigace", en: "Main navigation" })}>
-          {visibleNavItems(showReviews).map((item) => (
-            <NavLink key={item.href} href={item.href} label={t({ cs: item.label, en: item.en })} popup={item.popup} active={item === NAV_ITEMS[activeNav]} />
-          ))}
+          {visibleNavItems(showReviews).map((item) => {
+            const label = t({ cs: item.label, en: item.en });
+            return isNavItemOff(item, pathname, hasReviews) ? (
+              <NavLinkOff key={item.href} label={label} />
+            ) : (
+              <NavLink key={item.href} href={item.href} label={label} popup={item.popup} active={item === NAV_ITEMS[activeNav]} />
+            );
+          })}
         </nav>
       </MeasureText>
 
@@ -364,6 +380,7 @@ export default function Header({ onContactClick, contactOpen = false, onContactC
         onContact={onContactClick}
         ctaLabel={ctaLabel}
         showReviews={showReviews}
+        hasReviews={hasReviews}
       />
     </header>
 

@@ -25,11 +25,14 @@ import { InfoStacked, ProcessStacked } from "@/components/home/stacked";
 import { useStacked } from "@/lib/fluid";
 import type { HomeContent } from "@/lib/site/home-content";
 import { RefProvider } from "@/providers/RefContext";
+import { CoverInside, setCovered } from "@/lib/covered";
 import { SECTION_OPEN_EVENT, type SectionKey } from "./open";
 import { pick, useLang } from "@/lib/i18n";
 import styles from "./styles.module.scss";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+// Kdy po otevření (ms) okno stránku určitě zakrývá — nejdelší nástup je 1,05 s.
+const COVER_AFTER = 1100;
 
 // Nástup a odchod panelu — pro každou sekci jiný.
 const PANELS: Record<SectionKey, Variants> = {
@@ -90,7 +93,16 @@ const fetchContent = (lang: string) =>
       return null;
     }));
 
-export default function SectionPopups({ content: pageContent = null, showReviews = true }: { content?: HomeContent | null; showReviews?: boolean }) {
+export default function SectionPopups({
+  content: pageContent = null,
+  showReviews = true,
+  hasReviews = false,
+}: {
+  content?: HomeContent | null;
+  showReviews?: boolean;
+  /** Je publikovaná aspoň jedna recenze? Bez ní se okno Referencí neotevírá. */
+  hasReviews?: boolean;
+}) {
   const [active, setActive] = useState<SectionKey | null>(null);
   // Na úvodní stránce obsah z pageProps; jinde se načte, než se okno
   // poprvé otevře (chvíli po načtení stránky), a do té doby zálohy.
@@ -123,13 +135,14 @@ export default function SectionPopups({ content: pageContent = null, showReviews
       if (!key) return;
       // Vypnuté reference (Studio → Recenze → Nastavení): okno Referencí se
       // neotevře, ani kdyby ho něco požádalo (odkaz v menu chybí).
-      if (key === "references" && !showReviews) return;
+      // Stejně bez jediné recenze — ukázalo by jen karty s ikonou.
+      if (key === "references" && (!showReviews || !hasReviews)) return;
       setClosing(false);
       setActive(key);
     };
     window.addEventListener(SECTION_OPEN_EVENT, open);
     return () => window.removeEventListener(SECTION_OPEN_EVENT, open);
-  }, [showReviews]);
+  }, [showReviews, hasReviews]);
 
   // CTA se po otevření postaví svým nástupem. Telefon bez nástupu: průběh
   // skočí rovnou na konec (CTA reaguje na změnu hodnoty).
@@ -155,6 +168,17 @@ export default function SectionPopups({ content: pageContent = null, showReviews
     }
     setActive(null);
   }, [active, closing, ctaProgress, stacked]);
+
+  // Scény pod oknem stojí, dokud je zakryté (lib/covered): začnou stát, až
+  // okno dojede, a rozjedou se se zavíráním — pod odjíždějícím oknem už žijí.
+  useEffect(() => {
+    if (!active || closing) return;
+    const timer = window.setTimeout(() => setCovered(true), COVER_AFTER);
+    return () => {
+      window.clearTimeout(timer);
+      setCovered(false);
+    };
+  }, [active, closing]);
 
   // Escape zavírá, scroll stránky stojí, fokus na křížek.
   useEffect(() => {
@@ -253,7 +277,9 @@ export default function SectionPopups({ content: pageContent = null, showReviews
                 klíči jako na stránce (info-portrait, process-*) — bez
                 odděleného registru by kopie v okně přepsala ty na stránce
                 a při zavření je smazala. */}
-            <RefProvider>{body}</RefProvider>
+            <RefProvider>
+              <CoverInside>{body}</CoverInside>
+            </RefProvider>
           </div>
           <span className={styles.label} aria-hidden="true">
             {pick(lang, LABELS[active])}

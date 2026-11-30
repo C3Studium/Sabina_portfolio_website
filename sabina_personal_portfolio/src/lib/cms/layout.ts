@@ -24,6 +24,8 @@ export const globals = defineGlobals({
     sources: {
         settings: { type: 'siteSettings' },
         socials: { type: 'socialLink' },
+        // První (nebo poslední) recenze zapíná a vypíná odkaz Reference všude.
+        reviews: { type: 'reference' },
     },
 })
 

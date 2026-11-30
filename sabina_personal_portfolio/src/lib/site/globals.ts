@@ -27,6 +27,7 @@ import { GLOBAL } from '../cms/layout.ts'
 import type { SiteSeo } from '@c3studium/valecms/server/site'
 import { SEO_FALLBACK, SHARE_IMAGE_PATH } from '../seo.ts'
 import { getBrief, type BriefCopy } from './brief.ts'
+import { getReferences } from './home.ts'
 import { DEFAULT_LANG, isLang, type SiteLanguages } from '../i18n.tsx'
 
 /** Obrázek tak, jak ho tvaruje `imageValue` v knihovně — `src` i `url` je totéž. */
@@ -77,9 +78,15 @@ export type SocialLink = {
 export type SiteSettings = {
     /** Sekce s recenzemi a odkaz Reference v navigaci. Bez dokumentu true. */
     showReviews: boolean
+    /**
+     * Je publikovaná aspoň jedna recenze? Bez ní (pás jen s ikonami) odkaz
+     * Reference neotevírá okno: na úvodní stránce doscrolluje na sekci,
+     * jinde je vypnutý (nav-items `isNavItemOff`).
+     */
+    hasReviews: boolean
 }
 
-export const SETTINGS_DEFAULT: SiteSettings = { showReviews: true }
+export const SETTINGS_DEFAULT: SiteSettings = { showReviews: true, hasReviews: false }
 
 export type GlobalCopy = {
     header: GlobalBlock | null
@@ -167,15 +174,16 @@ type Reader = (args: Record<string, unknown>) => Promise<Record<string, unknown>
  * bez dokumentu i při chybě čtení platí výchozí hodnoty (reference vidět).
  */
 const getSiteSettings = async (read: unknown): Promise<SiteSettings> => {
-    let rows: Record<string, unknown>[] = []
-    try {
-        rows = await (read as Reader)({ type: 'siteSettings', perPage: 1 })
-    } catch {
-        return SETTINGS_DEFAULT
+    const [settings, reviews] = await Promise.all([
+        (read as Reader)({ type: 'siteSettings', perPage: 1 }).catch(() => []),
+        // Táž čtečka jako pás recenzí: rozepsaná recenze bez jména nebo textu
+        // se na webu neukáže, tak ani nezapne odkaz.
+        getReferences({ read: read as Reader }).catch(() => []),
+    ])
+    return {
+        showReviews: settings[0] ? settings[0].showReviews !== false : SETTINGS_DEFAULT.showReviews,
+        hasReviews: reviews.length > 0,
     }
-    const data = rows[0]
-    if (!data) return SETTINGS_DEFAULT
-    return { showReviews: data.showReviews !== false }
 }
 
 /**

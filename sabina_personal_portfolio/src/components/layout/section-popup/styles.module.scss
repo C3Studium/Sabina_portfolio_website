@@ -1,15 +1,17 @@
 @use "../../../styles/system/_shortcuts.scss" as *;
 
 // Sekce úvodní stránky jako samostatné okno. Přes celou obrazovku i přes
-// hlavičku (z-index nad ní, pod kontaktním modalem). Podklad je ztmavený
-// a rozostřený shader webu — sekce mají průhledné pozadí a počítají s ním.
+// hlavičku (z-index nad ní, pod kontaktním modalem). Podklad je tmavý, plný —
+// sekce mají průhledné pozadí a počítají s ním.
 
 .popup {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(22, 24, 28, 0.86);
-  backdrop-filter: blur(24px) saturate(0.9);
+  // Plný podklad místo rozmazané stránky: rozmazání přes celou obrazovku se
+  // přepočítávalo s každým snímkem toho, co se v okně pohne (karty Služeb).
+  // Stránka pod ním se dokonce nekreslí vůbec (lib/covered).
+  background: rgb(27, 29, 33);
   color: var(--snow);
   will-change: clip-path, transform;
 }
@@ -91,12 +93,9 @@
   }
 }
 
-// Dotyk: bez rozmazání (celoplošný blur se na iPhonu přepočítává každý
-// snímek otevírání i scrollu uvnitř okna) a bez trvalé vrstvy pro clip-path.
+// Dotyk: bez trvalé vrstvy pro clip-path.
 @media (hover: none) and (pointer: coarse) {
   .popup {
-    background: rgba(22, 24, 28, 0.96);
-    backdrop-filter: none;
     will-change: auto;
   }
 }

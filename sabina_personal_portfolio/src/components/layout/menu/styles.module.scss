@@ -142,6 +142,13 @@ $pad: clamp(1.25rem, 6vw, 3.5rem);
   }
 }
 
+// Vypnutá položka (Reference bez recenzí mimo úvodní stránku).
+.linkOff,
+.linkOff .linkIndex {
+  color: rgba(var(--snow-rgb), 0.32);
+  cursor: default;
+}
+
 .linkIndex {
   font-size: 0.75rem;
   font-weight: 500;

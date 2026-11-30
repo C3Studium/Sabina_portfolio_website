@@ -196,6 +196,7 @@ function App({ Component, pageProps, router }: AppProps) {
         contactOpen={contactOpen}
         copy={globals?.header}
         showReviews={globals?.settings?.showReviews ?? true}
+        hasReviews={globals?.settings?.hasReviews ?? false}
       />
       <Component {...pageProps} />
       {/* Stránka se scénou (/projects) je jedna obrazovka — bez posuvníku
@@ -216,6 +217,7 @@ function App({ Component, pageProps, router }: AppProps) {
       <SectionPopups
         content={path === "/" ? ((pageProps as { content?: HomeContent }).content ?? null) : null}
         showReviews={globals?.settings?.showReviews ?? true}
+        hasReviews={globals?.settings?.hasReviews ?? false}
       />
       <ContactModal
         // Náhled povrchu Kontakt ve Studiu (pages/studio/preview/contact): modál otevřený sám.

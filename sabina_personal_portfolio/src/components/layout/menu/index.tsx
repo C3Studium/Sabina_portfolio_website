@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { usePagePath, useT } from "@/lib/i18n";
 import { SiteLanguageSwitcher } from "../language";
 import { AnimatePresence, motion } from "framer-motion";
-import { NAV_ITEMS, currentNavIndex, visibleNavItems } from "../nav-items";
+import { NAV_ITEMS, currentNavIndex, isNavItemOff, visibleNavItems } from "../nav-items";
 import { openSection } from "../section-popup/open";
 import styles from "./styles.module.scss";
 
@@ -86,9 +86,11 @@ type MenuProps = {
   ctaLabel: string;
   /** Přepínač ze Studia („Nastavení webu"): bez referencí chybí položka Reference. */
   showReviews?: boolean;
+  /** Bez jediné publikované recenze je Reference mimo úvodní stránku vypnutá. */
+  hasReviews?: boolean;
 };
 
-function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<MenuProps, "open">) {
+function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true, hasReviews = false }: Omit<MenuProps, "open">) {
   const pathname = usePagePath();
   const ITEMS = itemsFor(showReviews);
   // Kde návštěvník je — změří se jednou při otevření. Index z nav-items
@@ -143,6 +145,21 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
         <nav className={styles.nav} aria-label={t({ cs: "Hlavní navigace", en: "Main navigation" })} onPointerLeave={() => setHover(null)}>
           {ITEMS.map((item, index) => {
             const isActive = index === active;
+            // Vypnutá položka: jen text, bez odkazu a rámečku.
+            if (isNavItemOff(item, pathname, hasReviews)) {
+              return (
+                <span key={item.href} className={`${styles.link} ${styles.linkOff}`} role="link" aria-disabled="true">
+                  <span className={styles.linkIndex} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className={styles.mask}>
+                    <motion.span className={styles.linkLabel} variants={RISE}>
+                      {labelOf(item)}
+                    </motion.span>
+                  </span>
+                </span>
+              );
+            }
             return (
               <a
                 key={item.href}
@@ -227,7 +244,7 @@ function Sheet({ id, onClose, onContact, ctaLabel, showReviews = true }: Omit<Me
   );
 }
 
-export default function Menu({ id, open, onClose, onContact, ctaLabel, showReviews = true }: MenuProps) {
+export default function Menu({ id, open, onClose, onContact, ctaLabel, showReviews = true, hasReviews = false }: MenuProps) {
   // Portál do <body>: hlavička se při přechodu mezi stránkami posouvá
   // (transform), a fixed prvek uvnitř transformovaného rodiče by jel s ní.
   // Až na klientovi (na serveru žádné <body> není) — bez setState v efektu.
@@ -255,7 +272,9 @@ export default function Menu({ id, open, onClose, onContact, ctaLabel, showRevie
 
   return createPortal(
     <AnimatePresence>
-      {open ? <Sheet key="menu" id={id} onClose={onClose} onContact={onContact} ctaLabel={ctaLabel} showReviews={showReviews} /> : null}
+      {open ? (
+        <Sheet key="menu" id={id} onClose={onClose} onContact={onContact} ctaLabel={ctaLabel} showReviews={showReviews} hasReviews={hasReviews} />
+      ) : null}
     </AnimatePresence>,
     document.body,
   );

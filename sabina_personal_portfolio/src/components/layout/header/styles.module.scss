@@ -156,6 +156,18 @@ $intro-in: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
+// Vypnutá položka (Reference bez recenzí mimo úvodní stránku): tlumená, bez
+// najetí. Barva, ne `opacity` — tou hlavička prvky ukazuje při úvodu.
+.navLinkOff,
+.navLinkOff:hover {
+  color: rgba(var(--snow-rgb), 0.32);
+  cursor: default;
+
+  &::after {
+    content: none;
+  }
+}
+
 // Vpravo jazyk (language/SiteLanguageMenu) a výzva vedle sebe.
 .endSlot {
   display: flex;
